@@ -9,7 +9,7 @@
 	<key>CFBundleAlternateNames</key><array><string>놓치지마</string><string>놓치지 마</string><string>오늘 할 일</string></array>
 	<key>CFBundleExecutable</key><string>TodayMemo</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
-	<key>CFBundleIdentifier</key><string>app.todaymemo</string>
+	<key>CFBundleIdentifier</key><string>app.nochijima</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>1.3</string>

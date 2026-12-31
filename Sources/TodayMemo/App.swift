@@ -16,7 +16,7 @@ enum Main {
 /// 메뉴바 아이콘과 오른쪽 클릭 메뉴
 @MainActor
 final class App: NSObject, NSApplicationDelegate {
-    private let keyboard = Keyboard()
+    private lazy var keyboard = Keyboard()       // 예전 설정을 옮긴 다음에 읽는다
     private var desk: Desk!, item: NSStatusItem!
     private lazy var keysWindow = KeysWindow(keyboard)
 
@@ -84,19 +84,27 @@ final class App: NSObject, NSApplicationDelegate {
     @objc private func minimize() { desk.minimizeKey() }
     @objc private func changeKeys() { keysWindow.open() }
     @objc private func quit() { NSApp.terminate(nil) }
+    /// 1.2까지는 이름이 "오늘 할 일"이었다. macOS 27.3부터는 이름만 바꾸면 로그인할 때 열기를 등록하지 못해서(예전 빌드의 서명과 비교한다) ID도 새로 지었다.
+    private static let before = (name: "오늘 할 일.app", id: "app.todaymemo")
     /// 이 앱이 다른 곳에서 또 켜져 있으면 끝내고, 적던 것을 저장할 때까지 기다린다. 둘이 함께 켜져 있으면 같은 기록에 쓴다.
-    /// 1.2까지는 이름이 "오늘 할 일"이었다. 그 앱이 옆에 남아 있으면 휴지통에 넣고, 로그인할 때 열기를 새 이름으로 다시 등록하게 한다.
+    /// 그다음 예전 설정을 옮기고, 예전 이름의 앱이 옆에 남아 있으면 휴지통에 넣는다.
     private func takeOver() {
         guard let id = Bundle.main.bundleIdentifier else { return }
-        let others = NSRunningApplication.runningApplications(withBundleIdentifier: id).filter { $0 != .current }, limit = Date() + 3
+        let others = [id, App.before.id].flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }.filter { $0 != .current }, limit = Date() + 3
         others.forEach { $0.terminate() }
         while others.contains(where: { !$0.isTerminated }), Date() < limit { RunLoop.current.run(until: Date() + 0.05) }
+        App.inherit(App.before.id)
 
-        let folder = Bundle.main.bundleURL.deletingLastPathComponent(), old = folder.appendingPathComponent("오늘 할 일.app")
-        guard folder.lastPathComponent == "Applications", Bundle(url: old)?.bundleIdentifier == id else { return }
-        UserDefaults.standard.removeObject(forKey: "login")
+        let folder = Bundle.main.bundleURL.deletingLastPathComponent(), old = folder.appendingPathComponent(App.before.name)
+        guard folder.lastPathComponent == "Applications", Bundle(url: old)?.bundleIdentifier == App.before.id else { return }
         do { try FileManager.default.trashItem(at: old, resultingItemURL: nil) }
         catch { tell("예전 이름의 앱이 남아 있습니다.", "응용 프로그램 폴더에서 '오늘 할 일'을 휴지통에 넣어 주세요. 그대로 두면 로그인할 때 둘 다 켜집니다. 적어 둔 기록은 지워지지 않습니다.") }
+    }
+    /// 처음 켤 때 한 번, 예전 ID로 적어 둔 설정(저장 위치, 단축키, 창 위치)을 가져온다. 로그인할 때 열기는 새 ID로 다시 등록해야 해서 두고 온다.
+    private static func inherit(_ id: String) {
+        let prefs = UserDefaults.standard
+        guard prefs.object(forKey: "opened") == nil, let old = prefs.persistentDomain(forName: id) else { return }
+        for (key, value) in old where key != "login" { prefs.set(value, forKey: key) }
     }
     /// 로그인할 때 열기는 처음 한 번만 켜 둔다. 그 뒤에 메뉴나 시스템 설정에서 끈 것은 되돌리지 않는다. 응용 프로그램 폴더 밖에서 시험 삼아 실행한 것은 등록하지 않는다.
     private func startAtLogin() {
