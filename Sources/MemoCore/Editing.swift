@@ -245,6 +245,22 @@ public struct Editing {
         e.select = caret
         return e
     }
+    /// 아이폰의 자판 위 단추. 고른 줄을 체크박스, 불릿, 토글로 바꾸고, 이미 모두 그 종류면 그냥 글로 되돌린다.
+    /// 깊이는 그대로 둔다. 그래서 토글 안에 든 줄은 그냥 글이 되어도 토글 안에 남는다.
+    public func mark(_ sel: NSRange, as kind: Kind) -> Edit? {
+        func same(_ p: Para) -> Bool { p.kind == kind || (kind == .todo && p.kind == .done) || (kind == .open && p.kind == .shut) }
+        let ps = paras(sel), some = ps.contains { $0.body < $0.end }                            // 여러 줄을 골랐으면 사이의 빈 줄은 그대로 둔다
+        let mine = ps.filter { $0.body < $0.end || !some }, off = mine.allSatisfy(same)
+        var lines: [String] = [], grown = 0
+        for p in ps {
+            var to = off ? (p.indent > 0 ? .note : .text) : same(p) ? p.kind : kind
+            if !mine.contains(p) || (to == .open && p.indent == Row.deep) { to = p.kind }       // 가장 깊은 줄은 토글이 될 수 없다. 안에 줄을 넣을 자리가 없다
+            let t = lead(p, to, p.indent)
+            if lines.isEmpty { grown = Editing.len(t) - (p.body - p.start) }
+            lines.append(t + text(p.body, p.end) + (p.kind == .shut && to != .shut ? inner(p) : ""))
+        }
+        return swap(ps, lines, sel, move: grown, picked: ps.count)
+    }
     /// 토글을 접거나 편다. 접히는 줄에 커서가 있으면 제목 끝으로 옮긴다.
     private func flip(_ p: Para, _ sel: NSRange) -> Edit? {
         let title = text(p.body - 1, p.end), t: String
