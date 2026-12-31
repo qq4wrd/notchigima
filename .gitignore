@@ -9,6 +9,7 @@ DerivedData/
 # Xcode, Swift 패키지, 편집기 설정
 .swiftpm/
 *.xcodeproj
+!/iPhone/TodayMemo.xcodeproj
 *.xcworkspace
 xcuserdata/
 .vscode/
