@@ -188,7 +188,7 @@ final class Desk: NSObject, NSWindowDelegate {
         if now != today { owed = owed || (view == today && !week); today = now; refresh(); reload() }
         if owed, !(panel.isKeyWindow && Date().timeIntervalSince(typedAt) < 60), !pad.hasMarkedText() { owed = false; show(today) }
         beat += 1
-        if shown || beat % 15 == 0 { reload(); if book.pending { book.save() } }
+        if shown || beat % 15 == 0 { reload(); if book.pending { book.save() }; book.publish() }
     }
 
     // MARK: 열고 닫기

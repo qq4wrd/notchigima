@@ -1,9 +1,8 @@
 import Foundation
 
-/// 모든 장을 들고 있고, 폴더의 파일과 맞춘다. 화면 쪽(메인 스레드)에서만 부른다.
+/// 모든 장을 들고 있고, 저장 폴더(`Shelf`)의 파일과 맞춘다. 화면 쪽(메인 스레드)에서만 부른다.
 ///
-/// 파일은 `2026-12/2026-12-31.<맥>.json`처럼 날짜와 맥마다 하나씩이다. 맥은 자기 파일에만 쓰고, 읽을 때는 같은 날의 파일을 모두 합친다.
-/// 그래서 여러 대가 같은 날을 고쳐도 같은 파일을 두고 부딪치지 않는다.
+/// 기기는 자기 기록에만 쓰고, 읽을 때는 같은 날의 기록을 모두 합친다. 그래서 여러 대가 같은 날을 고쳐도 같은 기록을 두고 부딪치지 않는다.
 public final class Book {
     public let device: String
     public let clock = Clock()
@@ -14,15 +13,17 @@ public final class Book {
     /// 저장에 실패하면 이유를, 다시 성공하면 nil을 알린다
     public var trouble: (Error?) -> Void = { _ in }
 
-    // 파일을 읽고 쓰는 방법. 앱에서는 iCloud와 순서를 맞추는 방법으로 바꿔 끼운다.
-    public var read: (URL) throws -> Data = { try Data(contentsOf: $0) }
-    public var write: (Data, URL) throws -> Void = { try $0.write(to: $1, options: .atomic) }
+    // 파일을 읽고 쓰는 방법 (`Shelf` 참고)
+    public var read = Shelf(URL(fileURLWithPath: "/")).read, write = Shelf(URL(fileURLWithPath: "/")).write, list = Shelf(URL(fileURLWithPath: "/")).list
+    private var shelf: Shelf { var s = Shelf(root); s.read = read; s.write = write; s.list = list; return s }
     public var main: (@escaping () -> Void) -> Void = { DispatchQueue.main.async(execute: $0) }
     /// 합치기 직전에 부른다. 한글을 조합하는 중처럼 편집기를 건드리면 안 될 때 true. 그동안은 다른 맥의 내용을 합치지 않고 기다린다.
     public var busy: () -> Bool = { false }
 
     private let reading = DispatchQueue(label: "memo.read", qos: .userInitiated), writing = DispatchQueue(label: "memo.write", qos: .userInitiated)
     private var unsaved: Set<Day> = [], seen: [String: String] = [:]          // seen: 이미 읽은 파일의 크기와 시각 (reading 큐에서만)
+    private var old: [Day: Set<URL>] = [:]              // 새 자리에 옮겨 적고 나면 지울, 예전 버전이 적은 이 기기의 파일
+    private var stale: [Day: Bool] = [:]                // 다른 기기의 내용이 들어와서 md를 다시 봐야 하는 날. 값은 md가 없을 때 새로 만들지
 
     /// 저장 폴더에 다 쓸 때까지 장을 잠시 두는 곳(이 맥 안). 저장 폴더에 쓰지 못한 채 앱이 꺼져도 여기서 되살린다.
     private let outbox: URL?
@@ -81,90 +82,104 @@ public final class Book {
 
     // MARK: 파일
 
-    /// `days` 안에서 새로 생기거나 달라진 파일만 읽어 합친다
+    /// 읽은 기록 하나. `old`는 옮겨 적고 나면 지울 예전 파일, `sent`는 다른 기기가 지금 방식으로 적은 것(그 기기가 md도 적는다)
+    private struct Found { let page: Page, old: URL?, sent: Bool }
+
+    /// `days` 안에서 새로 생기거나 달라진 기록만 읽어 합친다
     public func load(_ days: ClosedRange<Day>, then: @escaping () -> Void = {}) {
-        let root = root, read = read
+        let shelf = shelf
         reading.async { [self] in
-            var found: [Page] = [], m = days.lowerBound
-            var months: [String] = []
-            while m <= days.upperBound { if months.last != m.month { months.append(m.month) }; m = m + 1 }
-            for month in months {
-                let dir = root.appendingPathComponent(month, isDirectory: true)
-                for var name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] {
-                    if name.hasPrefix("."), name.hasSuffix(".icloud") {             // 아직 내려받지 않은 파일의 자리 표시
-                        name = String(name.dropFirst().dropLast(7))
-                        #if os(macOS)
-                        try? FileManager.default.startDownloadingUbiquitousItem(at: dir.appendingPathComponent(name))
-                        #endif
-                        continue
-                    }
-                    guard name.hasSuffix(".json"), let day = Day(String(name.prefix(10))), days.contains(day) else { continue }
-                    let url = dir.appendingPathComponent(name)
-                    guard let a = try? FileManager.default.attributesOfItem(atPath: url.path) else { continue }
-                    let stamp = "\(a[.size] ?? 0) \((a[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)"
-                    if seen[url.path] == stamp { continue }
-                    guard let data = try? read(url), let p = try? Page(decoding: data), p.day == day else { continue }      // 덜 온 파일은 다음에 다시 읽는다
-                    seen[url.path] = stamp; found.append(p)
-                }
+            var found: [Found] = [], months: Set<String> = [], m = days.lowerBound
+            while m <= days.upperBound { months.insert(m.month); m = m + 1 }
+            for r in shelf.records(months) where days.contains(r.day) && seen[r.url.path] != r.stamp {
+                guard let p = shelf.page(r) else { continue }
+                let own = r.url.lastPathComponent == "\(r.day.key).\(device).json"
+                seen[r.url.path] = r.stamp; found.append(Found(page: p, old: r.past && own ? r.url : nil, sent: !r.past && !own))
             }
-            main { self.absorb(found, from: root, then) }
+            main { self.absorb(found, from: shelf.root, then) }
         }
     }
-    private func absorb(_ found: [Page], from: URL, _ then: @escaping () -> Void) {
+    private func absorb(_ found: [Found], from: URL, _ then: @escaping () -> Void) {
         guard from == root else { return then() }
         if busy(), !found.isEmpty { return DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.absorb(found, from: from, then) } }
         var news: Set<Day> = []
-        for p in found {
-            var mine = page(p.day)
+        for f in found {
+            let day = f.page.day
+            var mine = page(day)
             let before = mine
-            mine.merge(p, clock: clock)
-            if mine != before { pages[p.day] = mine; news.insert(p.day) }
+            mine.merge(f.page, clock: clock)
+            if mine != before { pages[day] = mine; news.insert(day) }
+            if let url = f.old { old[day, default: []].insert(url); unsaved.insert(day) }
         }
+        for day in Set(found.map(\.page.day)) {
+            let rows = page(day).rows
+            stale[day] = stale[day] == true || !found.contains { $0.sent && $0.page.day == day && $0.page.rows == rows }
+        }
+        if !old.isEmpty { save() }
         if !news.isEmpty { changed(news) }
         then()
     }
 
-    /// 고친 장을 이 맥의 파일에 적는다. `wait`이면 다 적을 때까지 기다린다(앱을 끝낼 때).
+    /// 고친 장을 적는다. `wait`이면 다 적을 때까지 기다린다(앱을 끝낼 때).
     public func save(wait: Bool = false) {
         for day in unsaved {
-            unsaved.remove(day)
-            let p = page(day), to = file(day, in: root), spare = outbox.flatMap { $0.path == root.path ? nil : file(day, in: $0) }, write = write
+            unsaved.remove(day); stale[day] = nil
+            let p = page(day), shelf = shelf, to = shelf.record(day, device), past = old.removeValue(forKey: day) ?? []
             writing.async { [self] in
                 do {
-                    let data = try p.encoded(), fm = FileManager.default
+                    let data = try p.encoded(), fm = FileManager.default, here = outbox.map { Shelf($0) }, spare = here?.record(day, device)
                     if let spare { try? fm.createDirectory(at: spare.deletingLastPathComponent(), withIntermediateDirectories: true); try? data.write(to: spare, options: .atomic) }
-                    try fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
-                    try write(data, to)
-                    if let spare { try? fm.removeItem(at: spare) }
+                    try shelf.put(data, to)
+                    try shelf.copy(p)
+                    if let spare, let here { try? fm.removeItem(at: spare); try? fm.removeItem(at: here.text(day)) }
+                    if !past.isEmpty, (try? shelf.read(to)) == data { for u in past { try? fm.removeItem(at: u) } }          // 새 자리에 그대로 적힌 것을 확인한 뒤에만 지운다
                     main { self.trouble(nil) }
-                } catch { main { self.unsaved.insert(day); self.trouble(error) } }
+                } catch { main { self.unsaved.insert(day); if !past.isEmpty { self.old[day, default: []].formUnion(past) }; self.trouble(error) } }
             }
         }
         if wait { writing.sync {} }
     }
     public var pending: Bool { !unsaved.isEmpty }
-    private func file(_ day: Day, in folder: URL) -> URL { folder.appendingPathComponent(day.month, isDirectory: true).appendingPathComponent("\(day.key).\(device).json") }
 
-    /// 지난번에 저장 폴더에 쓰지 못한 장이 있으면 되살려서 다시 저장한다. iCloud Drive를 나중에 켠 경우에도 이 맥에만 있던 기록이 이렇게 옮겨진다.
-    public func recover(then: @escaping () -> Void = {}) {
-        guard let outbox else { return then() }
-        reading.async { [self] in
-            var found: [Page] = []
-            for case let u as URL in FileManager.default.enumerator(at: outbox, includingPropertiesForKeys: nil) ?? .init() where u.pathExtension == "json" {
-                if let data = try? Data(contentsOf: u), let p = try? Page(decoding: data) { found.append(p) }
-            }
-            main { [self] in
-                absorb(found, from: root) { [self] in unsaved.formUnion(found.map(\.day)); save(); then() }
-            }
+    /// 다른 기기의 내용이 들어온 날의 md를 합친 글로 맞춘다. 보낸 기기도 md를 적어 보내므로, 그 파일이 도착할 틈을 두고 가끔 부른다.
+    /// 보낸 기기가 적은 글과 같으면 md가 아직 없어도 만들지 않는다. 같은 이름의 파일을 두 기기가 만들면 iCloud가 '2026-12-31 2.md'를 남긴다.
+    public func publish() {
+        let days = stale, shelf = shelf
+        stale = [:]
+        for (day, make) in days {
+            let p = page(day)
+            writing.async { [self] in do { try shelf.copy(p, make: make) } catch { main { self.stale[day] = make || self.stale[day] == true } } }
         }
     }
 
-    /// 저장 폴더를 바꾼다. 지금까지 본 장을 새 폴더에도 적고, 새 폴더에 있던 기록과 합친다.
+    /// 지난번에 저장 폴더에 쓰지 못한 장이 있으면 되살려서 다시 저장한다. iCloud Drive를 나중에 켠 경우에도 이 기기에만 있던 기록이 이렇게 옮겨진다.
+    public func recover(then: @escaping () -> Void = {}) {
+        guard let outbox else { return then() }
+        reading.async { [self] in
+            var found: [Found] = []
+            for case let u as URL in FileManager.default.enumerator(at: outbox, includingPropertiesForKeys: nil) ?? .init() where u.pathExtension == "json" {
+                if let data = try? Data(contentsOf: u), let p = try? Page(decoding: data) { found.append(Found(page: p, old: u, sent: false)) }
+            }
+            main { [self] in absorb(found, from: root, then) }
+        }
+    }
+    /// 1.1까지 md 자리에 적어 둔 이 기기의 기록을, 오래된 달까지 모두 새 자리로 옮긴다. 켤 때 한 번 부른다.
+    public func adopt() {
+        let root = root, list = list
+        reading.async { [self] in
+            let months = list(root).filter { m in Day(m + "-01") != nil && list(root.appendingPathComponent(m, isDirectory: true)).contains { $0.contains(".\(device).json") } }
+            main { for m in months { let first = Day(m + "-01")!; self.load(first...(first + 30)) } }
+        }
+    }
+
+    /// 저장 폴더를 바꾼다. 새 폴더에 있던 기록과 먼저 합친 다음, 지금까지 본 장을 그곳에도 적는다.
     public func move(to new: URL) {
         save(wait: true)
-        root = new
+        root = new; old = [:]; stale = [:]
         reading.async { self.seen = [:] }
-        unsaved = Set(pages.values.filter { !$0.lines.isEmpty }.map(\.day))
-        save()
+        let days = pages.values.filter { !$0.lines.isEmpty }.map(\.day)
+        guard let first = days.min(), let last = days.max() else { return }
+        unsaved = Set(days)
+        load(first...last) { self.save() }
     }
 }

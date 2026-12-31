@@ -23,7 +23,7 @@ final class App: NSObject, NSApplicationDelegate {
         let book = Book(root: Files.root, device: Files.device, outbox: Files.local)
         book.read = Files.read; book.write = Files.write
         desk = Desk(book: book)
-        book.recover()
+        book.recover(); book.adopt()
 
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.autosaveName = "TodayMemo"
