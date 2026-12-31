@@ -37,6 +37,7 @@ final class App: NSObject, NSApplicationDelegate {
                 HotKey(2, kVK_ANSI_M, optionKey | shiftKey) { [weak self] in self?.desk.minimizeKey() }]
 
         if !UserDefaults.standard.bool(forKey: "opened") { UserDefaults.standard.set(true, forKey: "opened"); desk.open() }      // 처음 한 번은 메모를 바로 보여 준다
+        startAtLogin()
     }
     /// 메뉴바 아이콘. 네모 한 변이 14pt이다. 색은 macOS가 메뉴바에 맞춰 정한다.
     private static let icon: NSImage = {
@@ -74,8 +75,14 @@ final class App: NSObject, NSApplicationDelegate {
     @objc private func openNote() { desk.open() }
     @objc private func minimize() { desk.minimizeKey() }
     @objc private func quit() { NSApp.terminate(nil) }
+    /// 로그인할 때 열기는 처음 한 번만 켜 둔다. 그 뒤에 메뉴나 시스템 설정에서 끈 것은 되돌리지 않는다. 응용 프로그램 폴더 밖에서 시험 삼아 실행한 것은 등록하지 않는다.
+    private func startAtLogin() {
+        let app = SMAppService.mainApp, prefs = UserDefaults.standard
+        guard prefs.object(forKey: "login") == nil, Bundle.main.bundleURL.deletingLastPathComponent().lastPathComponent == "Applications" else { return }
+        do { if app.status != .enabled { try app.register() }; prefs.set(true, forKey: "login") } catch { NSLog("로그인 항목을 등록하지 못했습니다: %@", error.localizedDescription) }
+    }
     @objc private func flipLogin() {
-        do { if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() } } catch { tell("로그인 항목을 바꾸지 못했습니다.", error.localizedDescription) }
+        do { if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }; UserDefaults.standard.set(true, forKey: "login") } catch { tell("로그인 항목을 바꾸지 못했습니다.", error.localizedDescription) }
     }
     /// OneDrive나 Google Drive 폴더처럼 다른 곳에 저장하고 싶을 때. 세 대에서 같은 폴더를 고르면 된다.
     @objc private func chooseFolder() {
