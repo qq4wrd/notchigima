@@ -47,6 +47,7 @@ bash build.sh
     - `~/Library/Mobile Documents/com~apple~CloudDocs/TodayMemo` (기본 위치)
     - `~/Library/Application Support/TodayMemo` (iCloud Drive가 꺼져 있거나, 아직 저장 폴더에 쓰지 못한 기록)
     - 사용자가 따로 고른 폴더: `defaults read app.todaymemo folder`
+    - 위 폴더마다 들어 있는 숨김 폴더 `.todaymemo`: 메모의 원본, md는 여기서 만든 사본
 - 재설치나 업데이트 때 건드릴 필요 없음
 - 저장소에 커밋하지 않음
 
@@ -67,7 +68,8 @@ bash build.sh
     - `Row.swift`: 한 줄의 종류, 접은 토글 보관, 편집기 글과의 변환
     - `Editing.swift`: 키 입력 규칙, 마크다운 변환
     - `Page.swift`: 하루치 기록, 줄 단위 합치기
-    - `Book.swift`: 파일 읽기와 쓰기, 남은 일
+    - `Shelf.swift`: 저장 폴더의 구조, md와 기록 파일 읽기와 쓰기
+    - `Book.swift`: 모든 장, 저장과 합치기의 순서, 남은 일
 - `Sources/TodayMemo`: 메뉴바 앱
     - `App.swift`: 메뉴바 아이콘과 메뉴, 어디서나 듣는 단축키
     - `Desk.swift`: 창, 최소화, 투명도, 메모에서만 듣는 단축키(`key`)
@@ -80,8 +82,12 @@ bash build.sh
 
 ## 저장 형식
 
-- 파일: `TodayMemo/2026-12/2026-12-31.<맥>.json` (날짜와 맥마다 하나)
-- 맥은 자기 파일에만 쓰고, 읽을 때 같은 날의 파일을 줄 단위로 합침
+- 사람이 읽는 글: `TodayMemo/2026-12/2026-12-31.md` (날짜마다 하나)
+    - 모두 합친 결과를 적은 사본, 앱은 이 파일에서 내용을 가져오지 않음
+    - 적는 규칙: `Editing.swift`의 `Markdown.file`
+- 합치는 데 쓰는 기록: `TodayMemo/.todaymemo/2026-12/2026-12-31.<맥>.json` (날짜와 맥마다 하나)
+- 맥은 자기 기록에만 쓰고, 읽을 때 같은 날의 기록을 줄 단위로 합침
+- 1.1까지는 json을 md 자리에 두었음: 켤 때 자기 것만 새 자리로 옮김, 다른 맥의 것은 읽기만 함
 - 지운 줄도 `gone`으로 남김: 다른 맥의 옛 파일 때문에 되살아나지 않게 하기 위함
 - 줄 종류(`Kind`)를 추가하면 이전 버전은 그 줄이 든 파일을 읽지 못함
     - 추가했다면 README의 "여러 맥에서 쓰기"에 호환되지 않는 버전을 적을 것
