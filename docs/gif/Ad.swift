@@ -121,7 +121,7 @@ private func scatter() -> [Card] {
 
 @MainActor private func forgetting(_ f: Film) {
     f.scene(2.3, 0) { t in
-        ask("그사이,", "…뭐라고 하셨더라?", t, then: 0.95)
+        ask("그 사이,", "‘…뭐라고 하셨더라?’", t, then: 0.95)
         professor { i in (span(t, 0.2 + Double(i) * 0.26, 0.75) * 8).rounded(.down) / 8 }          // 여덟 단계로 흐려진다
     }
     f.scene(2.1, 0) { t in
