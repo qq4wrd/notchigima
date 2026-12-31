@@ -4,7 +4,7 @@ import MemoCore
 /// 색, 글꼴, 치수, 그림
 enum Look {
     static let paper = pair(0xFDF2B0, 0x2B281B), band = pair(0xF8E384, 0x363120)
-    static let ink = pair(0x2C2814, 0xF3ECCA), dim = pair(0x6F6430, 0xB0A67D)
+    static let ink = pair(0x2C2814, 0xF3ECCA), dim = pair(0x6F6430, 0xB0A67D), warn = pair(0xC93C26, 0xFF7B6B)
     static let font = NSFont.systemFont(ofSize: 15), small = NSFont.systemFont(ofSize: 13)
     static let line: CGFloat = 25, base: CGFloat = 18                       // 줄 높이, 줄 위에서 글자 밑선까지
     static let step: CGFloat = 24, gutter: CGFloat = 25                     // 들여쓰기 한 단계, 체크박스 자리

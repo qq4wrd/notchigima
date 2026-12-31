@@ -18,6 +18,7 @@ enum Main {
 final class App: NSObject, NSApplicationDelegate {
     private let keyboard = Keyboard()
     private var desk: Desk!, item: NSStatusItem!
+    private lazy var keysWindow = KeysWindow(keyboard)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         takeOver()
@@ -38,6 +39,7 @@ final class App: NSObject, NSApplicationDelegate {
 
         if !UserDefaults.standard.bool(forKey: "opened") { UserDefaults.standard.set(true, forKey: "opened"); desk.open() }      // 처음 한 번은 메모를 바로 보여 준다
         startAtLogin()
+        if keyboard.news() { changeKeys() }          // 쓸 수 없는 단축키가 있으면 바꾸는 창을 보여 준다
     }
     private func tip() { item.button?.toolTip = keyboard.tip("노치지마", .open) }
     /// 메뉴바 아이콘. 네모 한 변이 14pt이다. 색은 macOS가 메뉴바에 맞춰 정한다.
@@ -72,14 +74,15 @@ final class App: NSObject, NSApplicationDelegate {
         add("메모 열기", #selector(openNote), key: .open); add("최소화", #selector(minimize), key: .shrink, on: desk.mini)
         menu.addItem(.separator())
         add("저장 위치: " + Files.describe(Files.root), nil); add("저장 위치 바꾸기…", #selector(chooseFolder))
+        add("단축키 바꾸기…" + (keyboard.stuck.isEmpty ? "" : " (쓸 수 없는 키 있음)"), #selector(changeKeys))
         add("로그인할 때 열기", #selector(flipLogin), on: SMAppService.mainApp.status == .enabled)
-        if !keyboard.stuck.isEmpty { add("macOS나 다른 앱이 쓰고 있어서 작동하지 않는 단축키가 있습니다", nil) }
         menu.addItem(.separator())
         add("끝내기", #selector(quit))
         return menu
     }
     @objc private func openNote() { desk.open() }
     @objc private func minimize() { desk.minimizeKey() }
+    @objc private func changeKeys() { keysWindow.open() }
     @objc private func quit() { NSApp.terminate(nil) }
     /// 이 앱이 다른 곳에서 또 켜져 있으면 끝내고, 적던 것을 저장할 때까지 기다린다. 둘이 함께 켜져 있으면 같은 기록에 쓴다.
     /// 1.2까지는 이름이 "오늘 할 일"이었다. 그 앱이 옆에 남아 있으면 휴지통에 넣고, 로그인할 때 열기를 새 이름으로 다시 등록하게 한다.
