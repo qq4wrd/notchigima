@@ -47,7 +47,7 @@ final class HeaderView: NSView {
         title.lineBreakMode = .byTruncatingTail
         slider.controlSize = .mini; slider.isContinuous = true; slider.refusesFirstResponder = true; slider.trackFillColor = Look.dim
         slider.target = self; slider.action = #selector(slid)
-        slider.toolTip = "투명도 (⌘1 진하게, ⌘2 중간, ⌘3 흐리게)"; slider.setAccessibilityLabel("투명도")
+        slider.toolTip = "투명도 (⌘1 흐리게, ⌘2 중간, ⌘3 진하게)"; slider.setAccessibilityLabel("투명도")
         for v in [title, slider, self.today, self.week, self.mini, self.pin] as [NSView] { addSubview(v) }
     }
     required init?(coder: NSCoder) { fatalError("쓰지 않음") }

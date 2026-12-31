@@ -277,7 +277,7 @@ final class Desk: NSObject, NSWindowDelegate {
     /// ⌥⇧M. 닫혀 있으면 최소화한 모양으로 연다.
     func minimizeKey() { if shown { minimize() } else { if !mini { minimize() }; open() } }
 
-    private static let levels: [CGFloat] = [1, 0.6, 0.3]          // ⌘1 진하게, ⌘2 중간, ⌘3 흐리게
+    private static let levels: [CGFloat] = [0.3, 0.6, 1]          // ⌘1 흐리게(어둡게), ⌘2 중간, ⌘3 진하게(밝게)
     private var opacity: CGFloat {
         get { CGFloat(prefs.object(forKey: mini ? "opacity.mini" : "opacity.full") as? Double ?? (mini ? 0.6 : 1)) }
         set { prefs.set(Double(newValue), forKey: mini ? "opacity.mini" : "opacity.full") }
