@@ -3,8 +3,10 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>ko</string>
-	<key>CFBundleDisplayName</key><string>오늘 할 일</string>
-	<key>CFBundleName</key><string>오늘 할 일</string>
+	<key>CFBundleDisplayName</key><string>노치지마</string>
+	<key>CFBundleName</key><string>노치지마</string>
+	<!-- Spotlight에서 함께 찾는 이름: 소리대로 치지 않은 것과 1.2까지의 이름 -->
+	<key>CFBundleAlternateNames</key><array><string>놓치지마</string><string>놓치지 마</string><string>오늘 할 일</string></array>
 	<key>CFBundleExecutable</key><string>TodayMemo</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundleIdentifier</key><string>app.todaymemo</string>

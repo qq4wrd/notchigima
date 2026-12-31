@@ -45,7 +45,7 @@ final class Desk: NSObject, NSWindowDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]          // 전체 화면 앱 위에도 뜬다
         panel.hidesOnDeactivate = false; panel.isReleasedWhenClosed = false; panel.animationBehavior = .none
         panel.isOpaque = false; panel.backgroundColor = .clear
-        panel.title = "오늘 할 일"; panel.delegate = self
+        panel.title = "노치지마"; panel.delegate = self
         panel.keys = { [weak self] in self?.key($0) ?? false }
 
         paper.wantsLayer = true; leaf.wantsLayer = true

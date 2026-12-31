@@ -20,6 +20,7 @@ final class App: NSObject, NSApplicationDelegate {
     private var desk: Desk!, item: NSStatusItem!, keys: [HotKey] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        takeOver()
         let book = Book(root: Files.root, device: Files.device, outbox: Files.local)
         book.read = Files.read; book.write = Files.write
         desk = Desk(book: book)
@@ -28,7 +29,7 @@ final class App: NSObject, NSApplicationDelegate {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.autosaveName = "TodayMemo"
         item.button?.image = App.icon
-        item.button?.toolTip = "오늘 할 일 (⌥⇧T)"
+        item.button?.toolTip = "노치지마 (⌥⇧T)"
         item.button?.target = self; item.button?.action = #selector(pressed)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
 
@@ -48,7 +49,7 @@ final class App: NSObject, NSApplicationDelegate {
             for p in [box, check] { p.lineWidth = 1.5; p.lineCapStyle = .round; p.lineJoinStyle = .round; p.stroke() }
             return true
         }
-        i.isTemplate = true; i.accessibilityDescription = "오늘 할 일"
+        i.isTemplate = true; i.accessibilityDescription = "노치지마"
         return i
     }()
     func applicationWillTerminate(_ notification: Notification) { desk.finish() }
@@ -75,6 +76,20 @@ final class App: NSObject, NSApplicationDelegate {
     @objc private func openNote() { desk.open() }
     @objc private func minimize() { desk.minimizeKey() }
     @objc private func quit() { NSApp.terminate(nil) }
+    /// 이 앱이 다른 곳에서 또 켜져 있으면 끝내고, 적던 것을 저장할 때까지 기다린다. 둘이 함께 켜져 있으면 같은 기록에 쓴다.
+    /// 1.2까지는 이름이 "오늘 할 일"이었다. 그 앱이 옆에 남아 있으면 휴지통에 넣고, 로그인할 때 열기를 새 이름으로 다시 등록하게 한다.
+    private func takeOver() {
+        guard let id = Bundle.main.bundleIdentifier else { return }
+        let others = NSRunningApplication.runningApplications(withBundleIdentifier: id).filter { $0 != .current }, limit = Date() + 3
+        others.forEach { $0.terminate() }
+        while others.contains(where: { !$0.isTerminated }), Date() < limit { RunLoop.current.run(until: Date() + 0.05) }
+
+        let folder = Bundle.main.bundleURL.deletingLastPathComponent(), old = folder.appendingPathComponent("오늘 할 일.app")
+        guard folder.lastPathComponent == "Applications", Bundle(url: old)?.bundleIdentifier == id else { return }
+        UserDefaults.standard.removeObject(forKey: "login")
+        do { try FileManager.default.trashItem(at: old, resultingItemURL: nil) }
+        catch { tell("예전 이름의 앱이 남아 있습니다.", "응용 프로그램 폴더에서 '오늘 할 일'을 휴지통에 넣어 주세요. 그대로 두면 로그인할 때 둘 다 켜집니다. 적어 둔 기록은 지워지지 않습니다.") }
+    }
     /// 로그인할 때 열기는 처음 한 번만 켜 둔다. 그 뒤에 메뉴나 시스템 설정에서 끈 것은 되돌리지 않는다. 응용 프로그램 폴더 밖에서 시험 삼아 실행한 것은 등록하지 않는다.
     private func startAtLogin() {
         let app = SMAppService.mainApp, prefs = UserDefaults.standard
