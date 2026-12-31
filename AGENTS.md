@@ -1,0 +1,93 @@
+# AGENTS.md
+
+- AI 에이전트가 읽는 문서: 설치, 업데이트, 빌드, 코드 수정
+- 앱 사용법은 [README.md](README.md)
+
+## 설치
+
+- 조건
+    - macOS 13 이상
+    - Apple 명령줄 도구 (`xcode-select -p`로 확인)
+        - 없으면 `build.sh`가 설치 창을 띄우고 종료 코드 1로 끝남
+        - 사용자가 설치를 마친 뒤 `build.sh`를 다시 실행
+
+```bash
+git clone https://github.com/qq4wrd/todo-memo.git
+cd todo-memo
+bash build.sh
+```
+
+- `build.sh`가 하는 일
+    1. `swift build -c release`
+    2. `build/오늘 할 일.app` 생성, 이 맥에서 쓰는 용도로 서명
+    3. 실행 중인 `TodayMemo` 종료
+    4. `/Applications`에 덮어쓰기 (쓰기 권한이 없으면 `~/Applications`)
+    5. 앱 실행
+- 확인: `pgrep -x TodayMemo`가 프로세스 번호를 출력하면 성공
+- 설치 후 사용자에게 알릴 것
+    - 메모 창은 처음 실행할 때만 저절로 열림, 그다음부터는 메뉴바 체크 아이콘만 나타남
+    - 여는 법: 아이콘 또는 `⌥⇧T`
+    - 자동 실행은 사용자가 직접 켜야 함: 아이콘 오른쪽 클릭 → **로그인할 때 열기**
+
+## 업데이트
+
+```bash
+git pull
+bash build.sh
+```
+
+- 받아 둔 폴더가 없으면 설치 순서를 그대로 다시 실행 (기존 앱을 덮어씀, 기록은 남음)
+- 코드만 받아서는 앱이 바뀌지 않음, `build.sh`까지 실행해야 함
+- 여러 맥에서 쓰면 모든 맥에서 실행해야 함
+
+## 지우면 안 되는 것
+
+- 사용자의 메모 기록
+    - `~/Library/Mobile Documents/com~apple~CloudDocs/TodayMemo` (기본 위치)
+    - `~/Library/Application Support/TodayMemo` (iCloud Drive가 꺼져 있거나, 아직 저장 폴더에 쓰지 못한 기록)
+    - 사용자가 따로 고른 폴더: `defaults read app.todaymemo folder`
+- 재설치나 업데이트 때 건드릴 필요 없음
+- 저장소에 커밋하지 않음
+
+## 문제 해결
+
+| 증상 | 원인과 해결 |
+| --- | --- |
+| `⌥⇧T`가 안 들음 | 앱이 꺼져 있는지 먼저 확인 (`pgrep -x TodayMemo`). 켜져 있으면 다른 앱과 단축키가 겹치는지 확인 |
+| 앱을 실행해도 창이 안 뜸 | 정상. 메뉴바 아이콘이나 `⌥⇧T`로 열기 |
+| 고친 코드가 앱에 반영되지 않음 | `bash build.sh` 다시 실행 |
+| `no such module 'XCTest'` | Xcode 없이 명령줄 도구만 있는 맥. 코드 오류가 아님 |
+| 다른 맥의 메모가 안 보임 | 두 맥의 Apple 계정, iCloud Drive, 앱 버전, 저장 위치가 같은지 확인 |
+
+## 코드
+
+- `Sources/MemoCore`: 화면이 없는 부분
+    - `Day.swift`: 날짜
+    - `Row.swift`: 한 줄의 종류, 접은 토글 보관, 편집기 글과의 변환
+    - `Editing.swift`: 키 입력 규칙, 마크다운 변환
+    - `Page.swift`: 하루치 기록, 줄 단위 합치기
+    - `Book.swift`: 파일 읽기와 쓰기, 남은 일
+- `Sources/TodayMemo`: 메뉴바 앱
+    - `App.swift`: 메뉴바 아이콘과 메뉴, 어디서나 듣는 단축키
+    - `Desk.swift`: 창, 최소화, 투명도, 메모에서만 듣는 단축키(`key`)
+    - `NoteView.swift`: 편집기
+    - `Views.swift`: 위아래 막대, 남은 일 상자
+    - `Leaf.swift`: 책장 넘김 효과
+    - `Look.swift`, `Press.swift`: 색, 글꼴, 치수, 버튼
+    - `Files.swift`: 저장 위치, 맥 구분 이름
+    - `Pointer.swift`: 손 모양 커서. 비공개 macOS 기능을 쓰는 유일한 곳, App Store에 올리려면 빼야 함
+
+## 저장 형식
+
+- 파일: `TodayMemo/2026-12/2026-12-31.<맥>.json` (날짜와 맥마다 하나)
+- 맥은 자기 파일에만 쓰고, 읽을 때 같은 날의 파일을 줄 단위로 합침
+- 지운 줄도 `gone`으로 남김: 다른 맥의 옛 파일 때문에 되살아나지 않게 하기 위함
+- 줄 종류(`Kind`)를 추가하면 이전 버전은 그 줄이 든 파일을 읽지 못함
+    - 추가했다면 README의 "여러 맥에서 쓰기"에 호환되지 않는 버전을 적을 것
+
+## 수정할 때
+
+- 키 입력 규칙은 `MemoCore`에 두고 테스트도 함께 고치기
+- 테스트: `swift test` (Xcode 필요)
+- 단축키나 화면이 바뀌면 `README.md`, 빌드나 코드 구조가 바뀌면 이 파일을 고치기
+- 커밋은 작업 단위로 나누고, 커밋마다 빌드되게 유지
