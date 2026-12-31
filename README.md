@@ -57,6 +57,8 @@ https://github.com/qq4wrd/todo-memo 의 AGENTS.md를 읽고 이 맥에 설치된
 
 ### 적기
 
+<img src="docs/images/write.gif" width="420" alt="체크박스, 불릿, 토글을 만들고 체크하고 접는 모습">
+
 | 줄 맨 앞에 치는 것 | 바뀌는 것 |
 | --- | --- |
 | `[]` | 체크박스 |
@@ -69,6 +71,8 @@ https://github.com/qq4wrd/todo-memo 의 AGENTS.md를 읽고 이 맥에 설치된
     - 토글 바로 아래 줄에서 `Tab`: 그 줄을 안에 넣기
 
 ### 단축키
+
+<img src="docs/images/window.gif" width="720" alt="단축키로 메모를 열고, 투명도를 바꾸고, 최소화하는 모습">
 
 | 키 | 하는 일 |
 | --- | --- |
@@ -85,6 +89,8 @@ https://github.com/qq4wrd/todo-memo 의 AGENTS.md를 읽고 이 맥에 설치된
 - 고정하거나 최소화했을 때 `Esc`: 창은 두고 쓰던 앱으로 돌아감
 
 ### 날짜
+
+<img src="docs/images/days.gif" width="420" alt="남은 일을 오늘로 옮기고, 다른 날과 다른 주로 넘기는 모습">
 
 - 아래쪽 날짜: 그날로 이동 (미리 적기 가능)
 - **주간** 또는 `<` `>`: 한 주 모아 보기
