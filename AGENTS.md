@@ -79,6 +79,12 @@ bash build.sh
     - `Look.swift`, `Press.swift`: 색, 글꼴, 치수, 버튼
     - `Files.swift`: 저장 위치, 맥 구분 이름
     - `Pointer.swift`: 손 모양 커서. 비공개 macOS 기능을 쓰는 유일한 곳, App Store에 올리려면 빼야 함
+- `docs/gif`: README의 그림을 만드는 도구, 앱에는 들어가지 않음
+    - `make.sh`: 앱 코드의 사본과 함께 빌드하고, 실제 앱의 창을 화면 밖에서 그려 `docs/images`에 저장
+    - `Screen.swift`: 노치 옆에서 열기
+    - `main.swift`: 적기, 단축키, 날짜
+    - `Stills.swift`, `Doc.swift`: 움직이지 않는 그림
+    - `Stage.swift`, `Gif.swift`: 앱 창 움직이기, GIF로 저장
 
 ## 저장 형식
 
@@ -97,4 +103,9 @@ bash build.sh
 - 키 입력 규칙은 `MemoCore`에 두고 테스트도 함께 고치기
 - 테스트: `swift test` (Xcode 필요)
 - 단축키나 화면이 바뀌면 `README.md`, 빌드나 코드 구조가 바뀌면 이 파일을 고치기
+- 화면이 바뀌면 그림도 다시 만들기: `bash docs/gif/make.sh` (30초 정도, 하나만 만들려면 `bash docs/gif/make.sh notch`)
+    - 보기로 적은 메모만 씀, 사용자의 기록은 읽지 않음
+    - 오늘 날짜로 그려짐
+    - `private`을 떼고 빌드하므로 파일끼리 같은 이름이 있으면 실패함: 한쪽 이름을 바꿀 것
+    - GIF는 끝에서 화면이 사라져야 함 (`close()`): 되풀이될 때 처음이 어디인지 보이게 하기 위함
 - 커밋은 작업 단위로 나누고, 커밋마다 빌드되게 유지
