@@ -32,7 +32,9 @@ fi
 cp Resources/Info.plist "$app/Contents/Info.plist"
 cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 xattr -cr "$app"
-codesign --force --sign - "$app"          # Apple 개발자 계정이 없어도 되는 서명. 받은 맥에서는 처음 열 때 한 번 허락해야 한다.
+# Apple 개발자 계정이 없어도 되는 서명. 받은 맥에서는 처음 열 때 한 번 허락해야 한다.
+# 같은 앱인지 확인하는 조건을 ID로 적는다. 적지 않으면 빌드마다 달라져서, 나중에 이름이나 위치가 바뀌었을 때 로그인할 때 열기를 등록하지 못한다.
+codesign --force --sign - --requirements "=designated => identifier \"$(plutil -extract CFBundleIdentifier raw Resources/Info.plist)\"" "$app"
 
 if [ "$mode" = dmg ]; then
   [ -x build/venv/bin/dmgbuild ] || { python3 -m venv build/venv; build/venv/bin/pip install -q --disable-pip-version-check --require-hashes --only-binary :all: -r Resources/dmg/requirements.txt; }
