@@ -1,9 +1,9 @@
 import AppKit
 @testable import MemoApp
 
-/// 보기로 적은 메모가 든 앱의 창. 저장 폴더와 설정은 이 도구만의 것이라서, 쓰고 있는 앱과 기록은 건드리지 않는다.
+/// 보기로 적은 메모가 든 앱의 창. 저장 폴더와 설정을 모두 임시 폴더 `tmp`에 두어서, 쓰고 있는 앱과 기록은 건드리지 않는다.
 @MainActor func rig(_ pages: [(Int, [Row])], _ size: NSSize, _ tmp: URL) -> Desk {
-    UserDefaults.standard.removePersistentDomain(forName: ProcessInfo.processInfo.processName)
+    UserDefaults.scratch = UserDefaults(suiteName: tmp.appendingPathComponent("settings-" + UUID().uuidString).path)!
     let d = Day(), w = Book(root: tmp, device: "sample00")
     for (n, rows) in pages { w.edit(d + n, rows) }
     w.save(wait: true)
@@ -79,9 +79,9 @@ import AppKit
 
 /// make.sh가 장면마다 한 번씩 부른다: maker <장면> <그림 폴더> <확인용 폴더> [따로 남겨서 볼 시각(초)...]
 @MainActor func runAll() throws {
-    let arg = CommandLine.arguments, scene = arg[1], out = URL(fileURLWithPath: arg[2]), proof = URL(fileURLWithPath: arg[3]), name = ProcessInfo.processInfo.processName, began = Date()
+    let arg = CommandLine.arguments, scene = arg[1], out = URL(fileURLWithPath: arg[2]), proof = URL(fileURLWithPath: arg[3]), began = Date()
     let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("memo-gif-" + UUID().uuidString)
-    defer { UserDefaults.standard.removePersistentDomain(forName: name); try? FileManager.default.removeItem(at: tmp) }
+    defer { try? FileManager.default.removeItem(at: tmp) }
     NSApplication.shared.setActivationPolicy(.prohibited); NSApp.appearance = NSAppearance(named: .aqua)
     let g: Gif
     switch scene {
