@@ -1,0 +1,50 @@
+# v1.3처럼 태그를 올리면 테스트하고, DMG를 만들어 Releases에 올린다.
+name: 릴리스
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # macOS 15 SDK로 빌드한다. 더 새 SDK로 빌드하면 새 macOS에서 창과 버튼의 모양이 달라질 수 있다.
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 버전과 바뀐 점 확인
+        run: |
+          version="$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::태그는 $GITHUB_REF_NAME, Resources/Info.plist는 $version"
+            exit 1
+          fi
+          mkdir -p build
+          awk -v top="- $version" '$0 == top { on = 1; next } /^[-#]/ { on = 0 } on { print substr($0, 5) }' README.md > build/notes.md
+          if ! grep -q . build/notes.md; then
+            echo "::error::README의 바뀐 점에 $version 항목이 없음"
+            exit 1
+          fi
+          cat >> build/notes.md <<END
+
+          ---
+
+          - 아래 **Nochijima.dmg** 내려받기 → [설치 방법]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#설치)
+          END
+
+      - name: 테스트
+        run: swift test
+
+      - name: DMG 만들기
+        run: bash build.sh dmg
+
+      - name: Releases에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="$(plutil -extract CFBundleDisplayName raw Resources/Info.plist)"
+          gh release create "$GITHUB_REF_NAME" build/Nochijima.dmg --verify-tag --title "$name ${GITHUB_REF_NAME#v}" --notes-file build/notes.md
