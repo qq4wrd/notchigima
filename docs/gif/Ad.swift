@@ -215,7 +215,7 @@ private let tasks = ["초안 수요일까지", "참고문헌 3편", "학회 등�
 @MainActor private func ending(_ f: Film, _ icon: NSImage) {
     f.scene(2.8, 0xFDF2B0) { t in
         pop(t, 0.05, 0.4, about: NSPoint(x: 400, y: 318)) { pen.saveGState(); pen.setShadow(offset: CGSize(width: 0, height: -6), blur: 22, color: CGColor(gray: 0, alpha: 0.2)); icon.draw(in: NSRect(x: 325, y: 243, width: 150, height: 150)); pen.restoreGState() }
-        rise("오늘 할 일", 66, 0x2C2814, at: NSPoint(x: 400, y: 186), t, 0.25)
-        rise("떠오르면 바로 적고, 끝까지 챙기는 메모", 27, 0x6F6430, at: NSPoint(x: 400, y: 116), t, 0.55, .bold)
+        rise("노치지마", 72, 0x2C2814, at: NSPoint(x: 400, y: 186), t, 0.25)
+        rise("노치기 전에 노치에 적는 메모", 29, 0x6F6430, at: NSPoint(x: 400, y: 116), t, 0.55, .bold)
     }
 }
