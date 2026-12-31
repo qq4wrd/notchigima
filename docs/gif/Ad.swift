@@ -202,11 +202,11 @@ private let tasks = ["초안 수요일까지", "참고문헌 3편", "학회 등�
     }
 }
 
-/// 재어 본 값: 앱 0.98MB, 단축키를 누르고 메모가 다 나타날 때까지 0.17~0.2초
+/// 재어 본 값: 설치 파일(DMG) 0.86MB, 단축키를 누르고 메모가 다 나타날 때까지 0.17~0.2초
 @MainActor private func light(_ f: Film) {
     f.scene(2.2, day) { t in
         rise("가벼워서, 기다림 없이.", 46, ink, at: NSPoint(x: 400, y: 356), t, 0)
-        for (i, (n, s)) in [("1MB", "앱 크기"), ("0.2초", "여는 시간")].enumerated() {
+        for (i, (n, s)) in [("1MB", "설치 파일 크기"), ("0.2초", "여는 시간")].enumerated() {
             let x: CGFloat = 220 + CGFloat(i) * 360
             pop(t, 0.35 + Double(i) * 0.3, about: NSPoint(x: x, y: 180)) { write(n, 112, ink, at: NSPoint(x: x, y: 206)); write(s, 25, soft, at: NSPoint(x: x, y: 112), .semibold) }
         }
