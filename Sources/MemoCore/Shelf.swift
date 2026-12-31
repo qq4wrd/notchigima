@@ -38,7 +38,7 @@ public struct Shelf {
                 let dir = base.appendingPathComponent(month, isDirectory: true)
                 for name in list(dir) {
                     if name.hasPrefix("."), name.hasSuffix(".json.icloud") {        // 아직 내려받지 않은 파일의 자리 표시
-                        #if os(macOS) || os(iOS)
+                        #if os(macOS)
                         try? FileManager.default.startDownloadingUbiquitousItem(at: dir.appendingPathComponent(String(name.dropFirst().dropLast(7))))
                         #endif
                         continue

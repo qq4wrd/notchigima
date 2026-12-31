@@ -26,7 +26,6 @@ struct Pad {
         }
     }
     mutating func tab(_ by: Int) { run(rules.shift(sel, by: by)) }
-    mutating func mark(_ kind: Kind) { run(rules.mark(sel, as: kind)) }
     mutating func back(_ n: Int = 1) {
         for _ in 0..<n {
             if let e = rules.backspace(sel) { run(e) } else if sel.location > 0 {
@@ -180,30 +179,6 @@ final class EditingTests: XCTestCase {
         p = Pad(rows); p.select(0, p.start(1)); p.paste("x"); XCTAssertEqual(p.rows, [Row("x", .todo), Row("def", .done), Row("ghi")])
     }
 
-    // MARK: 아이폰의 자판 위 단추
-
-    func testMarkButtons() {
-        var p = Pad([Row("우유 사기")]); p.caret(0, after: "우유"); let at = p.sel.location
-        p.mark(.todo); XCTAssertEqual(p.rows, [Row("우유 사기", .todo)]); XCTAssertEqual(p.sel, NSRange(location: at + 2, length: 0), "커서는 글의 같은 자리에 남는다")
-        p.mark(.dot); XCTAssertEqual(p.rows, [Row("우유 사기", .dot)]); p.mark(.open); XCTAssertEqual(p.rows, [Row("우유 사기", .open)])
-        p.mark(.open); XCTAssertEqual(p.rows, [Row("우유 사기")], "같은 단추를 다시 누르면 그냥 글로"); XCTAssertEqual(p.sel, NSRange(location: at, length: 0))
-        p = Pad([Row("끝낸 일", .done)]); p.mark(.todo); XCTAssertEqual(p.rows, [Row("끝낸 일")], "체크한 것도 체크박스다")
-        p = Pad([Row("옮긴 일", .moved)]); p.mark(.todo); XCTAssertEqual(p.rows, [Row("옮긴 일", .todo)])
-        p = Pad(); p.mark(.todo); XCTAssertEqual(p.rows, [Row("", .todo)]); p.type("빈 줄에서 시작\n다음"); XCTAssertEqual(p.rows, [Row("빈 줄에서 시작", .todo), Row("다음", .todo)])
-    }
-    func testMarkButtonsOnManyLines() {
-        var p = Pad([Row("하나"), Row(""), Row("둘", .done), Row("셋", .dot, 0)]); p.select(0, p.ns.length)
-        p.mark(.todo); XCTAssertEqual(p.rows, [Row("하나", .todo), Row(""), Row("둘", .done), Row("셋", .todo)], "체크한 줄은 체크한 채로, 빈 줄은 빈 줄로"); XCTAssertEqual(p.sel, NSRange(location: 0, length: p.ns.length))
-        p.mark(.todo); XCTAssertEqual(p.rows, [Row("하나"), Row(""), Row("둘"), Row("셋")])
-    }
-    func testMarkButtonsInsideAFold() {
-        var p = Pad([Row("회의", .open), Row("준비", .todo, 1), Row("점심")]); p.caret(1)
-        p.mark(.todo); XCTAssertEqual(p.rows[1], Row("준비", .note, 1), "토글 안에 남는다"); p.mark(.dot); XCTAssertEqual(p.rows[1], Row("준비", .dot, 1))
-        p.click(0); p.caret(0, after: "회의"); XCTAssertEqual(p.seen, [Row("회의", .shut), Row("점심")])
-        p.mark(.todo); XCTAssertEqual(p.rows, [Row("회의", .todo), Row("준비", .dot, 1), Row("점심")], "접은 토글 안에 든 줄은 펼쳐진다"); p.type("록"); XCTAssertEqual(p.rows[0].text, "회의록")
-        p = Pad([Row("가장 깊은 줄", .note, Row.deep)]); p.mark(.open); XCTAssertEqual(p.rows, [Row("가장 깊은 줄", .note, Row.deep)])
-    }
-
     // MARK: 토글
 
     func testToggleHoldsText() {
@@ -306,7 +281,7 @@ final class EditingTests: XCTestCase {
             var p = Pad(), shelf: [Row]? = nil
             for step in 0..<90 {
                 let before = p.rows, picked = p.sel.length > 0; var name = ""
-                switch Int.random(in: 0..<21) {
+                switch Int.random(in: 0..<20) {
                 case 0..<7: name = "type"; p.type(bits.randomElement()!)
                 case 7, 8: name = "back"; p.back()
                 case 9: name = "shift"; p.tab(-1)
@@ -315,7 +290,6 @@ final class EditingTests: XCTestCase {
                 case 12: name = "forward"; p.forward()
                 case 13, 14, 15: name = "fold"; if let i = p.seen.indices.filter({ p.seen[$0].kind == .open || p.seen[$0].kind == .shut }).randomElement() { p.click(i) }
                 case 16: if p.sel.length > 0 { shelf = p.rules.copy(p.sel).rows } else if let r = shelf { p.paste(r) }
-                case 17: name = "mark"; p.mark([.todo, .dot, .open].randomElement()!)
                 default: let a = Int.random(in: 0...p.ns.length), b = Bool.random() ? a : Int.random(in: 0...p.ns.length); p.select(min(a, b), max(a, b))
                 }
                 let at = "\(name) step \(step)\n\(before)\n\(p.rows)"
@@ -324,8 +298,7 @@ final class EditingTests: XCTestCase {
                 XCTAssertEqual(Editing.settle(p.ns, p.sel, from: p.sel), p.sel, at)
                 XCTAssertEqual(Script.shown(p.rows).map(\.text), p.seen.map(\.text), at)
                 XCTAssertNil(p.rules.sweep(p.sel), at)
-                if name == "fold" || name == "shift" || name == "check" || name == "mark" { XCTAssertEqual(p.rows.map(\.text), before.map(\.text), at) }
-                if name == "mark" { XCTAssertEqual(p.rows.map(\.indent), before.map(\.indent), at) }
+                if name == "fold" || name == "shift" || name == "check" { XCTAssertEqual(p.rows.map(\.text), before.map(\.text), at) }
                 if !picked, name == "back" || name == "forward" { XCTAssertGreaterThanOrEqual(size(p.rows), size(before) - 1, "한 번 눌러서 한 글자보다 많이 없어지지 않는다: " + at) }
                 if !picked, name == "type" || name == "paste" { XCTAssertGreaterThanOrEqual(size(p.rows), size(before) - 4, at) }
                 if p.sel != Editing.settle(p.ns, p.sel, from: p.sel) || Script.write(p.rows, p.folds) != p.s { return }
