@@ -32,10 +32,9 @@ class Press: NSButton {
     override func mouseMoved(with event: NSEvent) { NSCursor.pointingHand.set() }
     override func mouseExited(with event: NSEvent) { hover = false; NSCursor.arrow.set() }
 
-    /// 마우스를 올리면 옅게, 누르거나 켜져 있으면 조금 더 진하게
-    func shade(_ rect: NSRect, _ radius: CGFloat, on: Bool = false) {
-        if on || isHighlighted { Look.tint(rect, radius, 0.16) } else if hover { Look.tint(rect, radius, 0.09) }
-    }
+    /// 얼마나 진하게 칠할지. 마우스를 올리면 옅게, 누르거나 켜져 있으면 조금 더 진하게
+    func strength(on: Bool = false) -> CGFloat { on || isHighlighted ? 0.16 : hover ? 0.09 : 0 }
+    func shade(_ rect: NSRect, _ radius: CGFloat, on: Bool = false) { if strength(on: on) > 0 { Look.tint(rect, radius, strength(on: on)) } }
 }
 
 /// 글자나 기호 하나짜리 작은 버튼

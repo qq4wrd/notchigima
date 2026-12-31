@@ -73,32 +73,9 @@ final class HeaderView: NSView {
 
 /// 하단의 날짜 하나, 또는 한 주를 넘기는 화살표
 final class Cell: Press {
-    enum Face { case day(Day), back, next }
-    var face = Face.back, selected = false, today = false, marked = false   // 바꾼 뒤에 needsDisplay를 켠다
+    var face = Look.Face.back, selected = false, today = false, marked = false          // 바꾼 뒤에 needsDisplay를 켠다
     override var isFlipped: Bool { true }
-    override func draw(_ dirtyRect: NSRect) {
-        let x = bounds.width / 2, y: CGFloat = 28, ring = NSRect(x: x - 11.5, y: y - 11.5, width: 23, height: 23)
-        func put(_ s: String, _ f: NSFont, _ c: NSColor, _ y: CGFloat) {
-            let t = NSAttributedString(string: s, attributes: [.font: f, .foregroundColor: c]), z = t.size()
-            t.draw(at: NSPoint(x: x - z.width / 2, y: y - z.height / 2))
-        }
-        switch face {
-        case .day(let d):
-            put(Day.names[d.weekday], NSFont.systemFont(ofSize: Look.dates), Look.dim, 9)
-            if selected { Look.ink.setFill(); NSBezierPath(ovalIn: ring).fill() }
-            else {
-                shade(ring, 11.5)
-                if today { Look.dim.setStroke(); let o = NSBezierPath(ovalIn: ring.insetBy(dx: 0.7, dy: 0.7)); o.lineWidth = 1.4; o.stroke() }
-            }
-            put(String(d.ymd.day), NSFont.monospacedDigitSystemFont(ofSize: Look.dates, weight: .medium), selected ? Look.paper : Look.ink, y)
-            if marked { Look.dim.setFill(); NSBezierPath(ovalIn: NSRect(x: x - 1.8, y: 42, width: 3.6, height: 3.6)).fill() }
-        case .back, .next:
-            shade(ring, 11.5)
-            var way: CGFloat = 2.2; if case .next = face { way = -way }
-            let v = NSBezierPath(); v.move(to: NSPoint(x: x + way, y: y - 4.6)); v.line(to: NSPoint(x: x - way, y: y)); v.line(to: NSPoint(x: x + way, y: y + 4.6))
-            (hover ? Look.ink : Look.dim).setStroke(); v.lineWidth = 1.5; v.lineCapStyle = .round; v.lineJoinStyle = .round; v.stroke()
-        }
-    }
+    override func draw(_ dirtyRect: NSRect) { Look.draw(face, width: bounds.width, selected: selected, today: today, marked: marked, hot: hover, shade: strength()) }
 }
 
 /// 아래쪽 날짜 줄
@@ -146,7 +123,7 @@ final class LeftView: NSView {
     required init?(coder: NSCoder) { fatalError("쓰지 않음") }
     override var isFlipped: Bool { true }
     func show(_ title: String, _ list: [String]) {
-        name.attributedStringValue = NSAttributedString(string: title, attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: Look.dim])
+        name.attributedStringValue = Look.head(title)
         guard list != items else { return }
         items = list; rows.forEach { $0.removeFromSuperview() }
         rows = list.enumerated().map { i, t in let r = PickRow(tip: "오늘로 가져오기") { [weak self] in self?.pick(i) }; r.text = t; addSubview(r); return r }
@@ -157,25 +134,12 @@ final class LeftView: NSView {
         hide.frame = NSRect(x: width - 32, y: 6, width: 24, height: 26); all.frame = NSRect(x: width - 122, y: 6, width: 88, height: 26)
         name.frame = NSRect(x: 14, y: 19 - size.height / 2, width: max(0, width - 140), height: size.height)
         var y: CGFloat = 33
-        for r in rows { let h = r.height(for: width - 16); r.frame = NSRect(x: 8, y: y, width: width - 16, height: h); y += h }
+        for r in rows { let h = Look.height(pick: r.text, width: width - 16); r.frame = NSRect(x: 8, y: y, width: width - 16, height: h); y += h }
         return y + 7
     }
 }
 private final class PickRow: Press {
     var text = ""
-    private let left: CGFloat = 31                                          // 아래 메모의 체크박스 줄과 글 시작을 맞춘다
     override var isFlipped: Bool { true }
-    private func words(_ s: String, _ color: NSColor) -> NSAttributedString {
-        let p = NSMutableParagraphStyle(); p.lineBreakStrategy = .hangulWordPriority; p.lineSpacing = 3
-        return NSAttributedString(string: s, attributes: [.font: Look.font, .foregroundColor: color, .paragraphStyle: p])
-    }
-    func height(for width: CGFloat) -> CGFloat {
-        ceil(words(text, Look.ink).boundingRect(with: NSSize(width: width - left - 6, height: 10_000), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height) + 6
-    }
-    override func draw(_ dirtyRect: NSRect) {
-        shade(bounds, 6)
-        let plus = words("+", hover ? Look.ink : Look.dim)
-        plus.draw(at: NSPoint(x: 15 - plus.size().width / 2, y: 3))
-        words(text, Look.ink).draw(with: NSRect(x: left, y: 3, width: bounds.width - left - 6, height: bounds.height - 3), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
-    }
+    override func draw(_ dirtyRect: NSRect) { shade(bounds, 6); Look.draw(pick: text, in: bounds, hot: hover) }
 }

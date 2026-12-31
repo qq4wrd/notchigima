@@ -97,10 +97,7 @@ final class Desk: NSObject, NSWindowDelegate {
     }
 
     private func refresh() {
-        let name = NSMutableAttributedString(string: week ? "\(monday.short) – \((monday + 6).short)" : view.title(from: today), attributes: [.font: NSFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: Look.ink])
-        let note = alarm ? "저장 안 됨" : week ? "" : view == today + 1 ? "내일" : view == today + -1 ? "어제" : ""
-        name.append(NSAttributedString(string: note.isEmpty ? "" : "  " + note, attributes: [.font: Look.small, .foregroundColor: Look.dim]))
-        header.title.attributedStringValue = name
+        header.title.attributedStringValue = Look.title(view, week: week ? monday : nil, today: today, alarm: alarm)
         header.slim = mini; header.alarm = alarm; header.away = week || view != today; header.week.on = week; header.pin.on = pinned
         header.mini.name(mini ? "날짜와 버튼 다시 보기 (⌘4)" : "최소화 (⌘4)"); header.mini.symbol(mini ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left")
         header.pin.symbol(pinned ? "pin.fill" : "pin"); header.needsLayout = true
@@ -114,19 +111,10 @@ final class Desk: NSObject, NSWindowDelegate {
         paper.band = mini ? 0 : 40; paper.needsLayout = true
     }
 
-    /// 한 주에 적은 것을 날짜별로. 접은 토글은 접힌 채로 보인다. 하루치를 누르면 그날로 간다.
+    /// 한 주에 적은 것을 날짜별로. 하루치를 누르면 그날로 간다.
     private func writeWeek() {
-        let out = NSMutableAttributedString(string: "")
-        var blocks: [NoteView.Block] = []
-        for d in (0..<7).map({ monday + $0 }) where book.page(d).written {
-            if out.length > 0 { out.append(NSAttributedString(string: "\n\n", attributes: Look.style())) }
-            let from = out.length
-            out.append(NSAttributedString(string: d.title(from: today), attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: Look.dim]))
-            let head = NSRange(location: from, length: out.length - from)
-            for r in Script.shown(book.page(d).rows) where !r.blank { out.append(NSAttributedString(string: "\n", attributes: Look.style())); out.append(Look.row(r)) }
-            blocks.append(NoteView.Block(all: NSRange(location: from, length: out.length - from), head: head, act: { [weak self] in self?.show(d) }))
-        }
-        all.show(out, blocks)
+        let w = Look.week(monday, today: today, page: book.page)
+        all.show(w.text, w.days.map { d in NoteView.Block(all: d.all, head: d.head, act: { [weak self] in self?.show(d.day) }) })
     }
     private func hideLeft() { book.hideLeft(today); later(); refresh(); panel.makeFirstResponder(pad) }
     private func take(_ p: [Book.Pick]) {
