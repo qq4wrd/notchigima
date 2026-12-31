@@ -17,6 +17,7 @@ enum Look {
 
     static let paper = pair(0xFDF2B0, 0x2B281B), band = pair(0xF8E384, 0x363120)
     static let ink = pair(0x2C2814, 0xF3ECCA), dim = pair(0x6F6430, 0xB0A67D)
+    static let half = pair(0xFBEB9A, 0x312D1E)                              // 아이폰에서 '남은 일' 자리. 맥처럼 종이와 띠의 가운데 색이다
     static let font = NSFont.systemFont(ofSize: 15 * unit), small = NSFont.systemFont(ofSize: 13 * unit)
     static let line = size(25), base = size(18)                             // 줄 높이, 줄 위에서 글자 밑선까지
     static let step = size(24), gutter = size(25)                           // 들여쓰기 한 단계, 체크박스 자리
