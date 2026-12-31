@@ -229,11 +229,11 @@ public struct Editing {
         return Row.deep - ((family(p) + [p]).map(depth).max()! - p.indent)
     }
 
-    /// ⌘Enter. 체크하거나 푼다. 체크박스가 아니면 체크박스로 바꾼다. 토글이면 접거나 편다.
+    /// ⌘Enter. 체크하거나 푼다. 토글이면 접거나 편다. 일반 글이나 불릿은 그대로 둔다.
     public func toggle(_ sel: NSRange) -> Edit? {
         let ps = paras(sel), check = ps.contains { $0.kind == .todo }
         if ps.count == 1, ps[0].fold { return flip(ps[0], sel) }
-        let leads = ps.map { p in p.fold ? lead(p, p.kind, p.indent) : lead(p, check ? (p.kind == .todo ? .done : p.kind) : .todo, p.indent) }
+        let leads = ps.map { p in lead(p, p.kind == .todo || p.kind == .done ? (check ? .done : .todo) : p.kind, p.indent) }
         return swap(ps, zip(ps, leads).map { $1 + text($0.body, $0.end) }, sel, move: Editing.len(leads[0]) - (ps[0].body - ps[0].start), picked: ps.count)
     }
     /// 체크박스나 토글의 세모를 눌렀을 때. `i`는 그 줄 안의 아무 자리나 된다.

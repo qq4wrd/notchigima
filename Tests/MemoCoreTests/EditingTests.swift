@@ -96,8 +96,9 @@ final class EditingTests: XCTestCase {
     func testToggleAndClick() {
         var p = Pad([Row("a", .todo), Row("b", .dot), Row("c", .todo)])
         p.select(0, p.ns.length); p.run(p.rules.toggle(p.sel)); XCTAssertEqual(p.rows, [Row("a", .done), Row("b", .dot), Row("c", .done)])
-        p.run(p.rules.toggle(p.sel)); XCTAssertEqual(p.rows, [Row("a", .todo), Row("b", .todo), Row("c", .todo)])
-        p = Pad([Row("글")]); p.run(p.rules.toggle(p.sel)); XCTAssertEqual(p.rows, [Row("글", .todo)]); p.type("!"); XCTAssertEqual(p.rows, [Row("글!", .todo)])
+        p.run(p.rules.toggle(p.sel)); XCTAssertEqual(p.rows, [Row("a", .todo), Row("b", .dot), Row("c", .todo)])
+        for k in [Kind.text, .dot, .moved] { p = Pad([Row("글", k)]); XCTAssertNil(p.rules.toggle(p.sel), "체크박스가 아니면 그대로 둔다") }
+        p = Pad([Row("글", .todo)]); p.run(p.rules.toggle(p.sel)); XCTAssertEqual(p.rows, [Row("글", .done)]); p.run(p.rules.toggle(p.sel)); p.type("!"); XCTAssertEqual(p.rows, [Row("글!", .todo)])
         p.click(0); XCTAssertEqual(p.rows, [Row("글!", .done)]); XCTAssertNil(Pad([Row("a", .dot)]).rules.click(line: 0, caret: p.sel))
     }
     func testCaretStaysOutOfTheHiddenMark() {
