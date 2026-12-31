@@ -55,7 +55,9 @@ bash build.sh
 
 | 증상 | 원인과 해결 |
 | --- | --- |
-| `⌥⇧T`가 안 들음 | 앱이 꺼져 있는지 먼저 확인 (`pgrep -x TodayMemo`). 켜져 있으면 다른 앱과 단축키가 겹치는지 확인 |
+| `⌥⇧T`가 안 들음 | 앱이 꺼져 있는지 먼저 확인 (`pgrep -x TodayMemo`). 켜져 있으면 다른 키로 바꿔 둔 것인지(`defaults read app.todaymemo keys`), 다른 앱과 겹치는지 확인. 바꾸기: 아이콘 오른쪽 클릭 → **단축키 바꾸기…** |
+| 단축키를 누르면 다른 앱도 반응함 | 두 앱이 같은 키를 씀. macOS가 알려 주지 않아서 앱이 미리 알 수 없음, 한쪽을 다른 키로 바꾸기 |
+| 켜자마자 **단축키** 창이 열림 | macOS나 다른 앱이 이미 쓰는 키가 있다는 뜻. 그 창에서 다른 키로 바꾸기. 같은 키는 한 번만 알림 |
 | 앱을 실행해도 창이 안 뜸 | 정상. 메뉴바 아이콘이나 `⌥⇧T`로 열기 |
 | 고친 코드가 앱에 반영되지 않음 | `bash build.sh` 다시 실행 |
 | `no such module 'XCTest'` | Xcode 없이 명령줄 도구만 있는 맥. 코드 오류가 아님 |
@@ -70,8 +72,11 @@ bash build.sh
     - `Page.swift`: 하루치 기록, 줄 단위 합치기
     - `Shelf.swift`: 저장 폴더의 구조, md와 기록 파일 읽기와 쓰기
     - `Book.swift`: 모든 장, 저장과 합치기의 순서, 남은 일
+    - `Keys.swift`: 단축키로 하는 일(`Act`)과 기본값, 쓸 수 없는 키, 서로 바꾸기
 - `Sources/TodayMemo`: 메뉴바 앱
-    - `App.swift`: 메뉴바 아이콘과 메뉴, 어디서나 듣는 단축키
+    - `App.swift`: 메뉴바 아이콘과 메뉴
+    - `Keyboard.swift`: 단축키 저장(설정 이름 `keys`), 어디서나 듣는 단축키 등록, 키 이름
+    - `KeysWindow.swift`: 단축키를 바꾸는 창
     - `Desk.swift`: 창, 최소화, 투명도, 메모에서만 듣는 단축키(`key`)
     - `NoteView.swift`: 편집기
     - `Views.swift`: 위아래 막대, 남은 일 상자
@@ -103,6 +108,8 @@ bash build.sh
 ## 수정할 때
 
 - 키 입력 규칙은 `MemoCore`에 두고 테스트도 함께 고치기
+- 단축키를 더하려면 `Act`에 넣고, 할 일은 `App.swift`(어디서나)나 `Desk.key`(메모에서만)에 적기
+    - 있던 `Act`의 이름은 바꾸지 않기: 사용자가 바꿔 둔 키가 그 이름으로 저장되어 있음
 - 테스트: `swift test` (Xcode 필요)
 - 버전: `Resources/Info.plist`의 두 줄 (`CFBundleShortVersionString`, `CFBundleVersion`)
 - 단축키나 화면이 바뀌면 `README.md`, 빌드나 코드 구조가 바뀌면 이 파일을 고치기
