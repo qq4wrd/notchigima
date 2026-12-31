@@ -32,7 +32,8 @@ final class BookTests: XCTestCase {
     /// 1.1이 적던 자리(md가 놓이는 폴더)에 기록을 둔다
     func past(_ name: String, _ day: Day, _ rows: [Row], in dir: URL) {
         let m = Mac(name, base.appendingPathComponent("past-" + UUID().uuidString)), to = dir.appendingPathComponent("\(day.month)/\(day.key).\(name).json"), fm = FileManager.default
-        m.write(day, rows); try! fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
+        m.write(day, rows); usleep(2000)            // 줄의 이름은 적은 시각이다. 이어서 같은 맥으로 적는 줄과 1/1000초까지 같아지지 않게 한다
+        try! fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
         try! fm.moveItem(at: m.dir.appendingPathComponent(".todaymemo/\(day.month)/\(day.key).\(name).json"), to: to)
     }
     func meet(_ macs: [Mac]) { for a in macs { for b in macs where a !== b { sync(a, b) } }; for m in macs { m.load(d) } }
