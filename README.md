@@ -80,7 +80,7 @@ https://github.com/qq4wrd/todo-memo 의 AGENTS.md를 읽고 이 맥에 설치된
 
 ### 단축키
 
-<img src="docs/images/window.gif" width="720" alt="단축키로 메모를 열고, 투명도를 바꾸고, 최소화하는 모습">
+<img src="docs/images/window.gif" width="420" alt="단축키로 투명도를 바꾸고, 최소화하고, 되돌리는 모습">
 
 | 키 | 하는 일 |
 | --- | --- |
