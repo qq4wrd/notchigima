@@ -5,6 +5,8 @@
 - 여러 대의 맥에서 쓸 수 있음 (iCloud Drive로 연동)
 - 서버 or 개발자 계정 필요 ❌
 
+> 🤖 AI가 읽을 문서 (설치, 빌드, 코드): [AGENTS.md](AGENTS.md)
+
 ## 화면
 
 | 오늘 | 한 주 보기 | 다크 모드 |
@@ -29,19 +31,20 @@
 
 ## 설치
 
-- 필요한 것
-    - macOS 13 이상
-    - Apple 명령줄 도구 (없으면 설치 창이 뜸)
+- AI에게 그대로 붙여 넣기
 
-```bash
-git clone https://github.com/qq4wrd/todo-memo.git
-cd todo-memo
-bash build.sh
+```
+https://github.com/qq4wrd/todo-memo 의 AGENTS.md를 읽고 이 맥에 설치해줘
 ```
 
-- 새 버전으로 바꿀 때는 `git pull` 후 `bash build.sh` 다시 실행
-    - 적어 둔 기록은 그대로 남음
-    - 여러 맥에서 쓴다면 모두 같은 버전으로 맞춰 줘야 함
+- 새 버전으로 바꿀 때
+
+```
+https://github.com/qq4wrd/todo-memo 의 AGENTS.md를 읽고 이 맥에 설치된 앱을 업데이트해줘
+```
+
+- macOS 13 이상 필요
+- 적어 둔 기록은 그대로 남음
 
 ## 사용법
 
@@ -96,11 +99,21 @@ bash build.sh
 
 ## 여러 맥에서 쓰기
 
-- 맥마다 같은 Apple 계정으로 로그인 + iCloud Drive 켜기 + 앱 설치
-- 기록은 iCloud Drive의 `TodayMemo` 폴더에 저장
-    - 두 대에서 같은 날을 고쳐도 줄 단위로 합쳐짐
+- 맥마다 필요한 것
+    - 같은 Apple 계정으로 로그인
+    - iCloud Drive 켜기
+    - 앱 설치
+- 모든 맥을 같은 버전으로 맞춰 줘야 함
+    - 1.0은 토글을 적은 날의 새 내용을 읽지 못함
+- 연동되는 것
+    - 메모 내용 ⭕ (iCloud 속도만큼 늦게 나타남)
+    - 앱 업데이트 ❌ (맥마다 따로 해야 함)
+    - 투명도, 창 크기와 위치 ❌ (맥마다 따로 기억)
+- 두 대에서 같은 날을 고쳤을 때
+    - 줄 단위로 합쳐짐
     - 같은 줄을 동시에 고치면 나중에 고친 쪽이 남음
-- 다른 폴더(OneDrive, Google Drive 등)에 저장: 아이콘 오른쪽 클릭 → **저장 위치 바꾸기…**
+- iCloud Drive 대신 OneDrive, Google Drive 등에 저장하기
+    - 아이콘 오른쪽 클릭 → **저장 위치 바꾸기…**
     - 맥마다 같은 폴더를 골라야 함
 
 ## 바뀐 점
@@ -119,13 +132,3 @@ bash build.sh
     - 최소화, 투명도, iCloud Drive 연동
     - 날짜 형식 `12/31 (목)`
     - 아래쪽 날짜 글자 10% 축소, 안내 문구 삭제
-
-## 코드
-
-- `Sources/MemoCore`: 날짜, 기록, 합치기, 글자 규칙
-- `Sources/TodayMemo`: 메뉴바 앱
-    - `App.swift`: 메뉴바 아이콘, 어디서나 쓰는 단축키
-    - `Desk.swift`: 창, 메모 안 단축키
-    - `NoteView.swift`: 편집기
-    - `Pointer.swift`: 손 모양 커서 (비공개 macOS 기능 사용, App Store에 올리려면 빼야 함)
-- `Tests`: `swift test`로 실행 (Xcode 필요)
