@@ -35,7 +35,7 @@ final class Desk: UIViewController, UIDocumentPickerDelegate {
         book.busy = { [weak self] in self?.typing() ?? false }
         book.changed = { [weak self] in self?.arrived($0) }
         book.trouble = { [weak self] in self?.trouble($0 != nil) }
-        refresh()
+        pad.show(book.page(day).rows); refresh()
         reload { [weak self] in self?.pad.caretToEnd() }
     }
 
