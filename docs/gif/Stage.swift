@@ -125,7 +125,7 @@ func keystrokes(_ text: String) -> [String] {
 /// 실제 앱의 창을 화면 밖에서 움직이며 찍는다
 @MainActor final class Show {
     let desk: Desk, s: Stage, pad: NoteView
-    var focus = true
+    var focus = true, taken: ((CGImage, NSRect?) -> Void)?           // taken: 찍은 메모와 커서 자리를 받아 간다 (광고에서 쓴다)
     private var on: Press?, spot = NSPoint.zero
     private let here = NSRange(location: NSNotFound, length: 0)
     init(_ desk: Desk, _ s: Stage) { self.desk = desk; self.s = s; pad = desk.pad; desk.panel.makeFirstResponder(pad) }
@@ -151,7 +151,7 @@ func keystrokes(_ text: String) -> [String] {
         return NSRect(x: s.place.minX + (w.x * z * 2).rounded() / 2, y: s.place.minY + (w.y - 9.5) * z, width: max(1, 1.5 * z), height: 19 * z)
     }
 
-    func snap(_ sec: Double) { spin(0.001); s.memo = shot(); s.caret = blinker(); s.frame(sec) }
+    func snap(_ sec: Double) { spin(0.001); s.memo = shot(); s.caret = blinker(); taken?(s.memo!, s.caret); s.frame(sec) }
     /// 멈춰서 보여 준다. 그동안 커서가 깜박인다.
     func hold(_ sec: Double) {
         spin(0.001); s.memo = shot()

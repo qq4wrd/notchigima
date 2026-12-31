@@ -81,10 +81,11 @@ bash build.sh
     - `Pointer.swift`: 손 모양 커서. 비공개 macOS 기능을 쓰는 유일한 곳, App Store에 올리려면 빼야 함
 - `docs/gif`: README의 그림을 만드는 도구, 앱에는 들어가지 않음
     - `make.sh`: 앱 코드의 사본과 함께 빌드하고, 실제 앱의 창을 화면 밖에서 그려 `docs/images`에 저장
+    - `Ad.swift`: 맨 위 광고
     - `Screen.swift`: 노치 옆에서 열기
     - `main.swift`: 적기, 단축키, 날짜
     - `Stills.swift`, `Doc.swift`: 움직이지 않는 그림
-    - `Stage.swift`, `Gif.swift`: 앱 창 움직이기, GIF로 저장
+    - `Film.swift`, `Stage.swift`, `Gif.swift`: 장면 그리기, 앱 창 움직이기, GIF로 저장
 
 ## 저장 형식
 

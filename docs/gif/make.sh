@@ -3,12 +3,12 @@
 # 앱의 실제 코드로 화면 밖에서 그린다. 화면을 녹화하지 않고, 쓰고 있는 앱과 기록도 건드리지 않는다.
 #
 #   bash docs/gif/make.sh             모두
-#   bash docs/gif/make.sh notch       고른 것만 (notch write window days stills)
+#   bash docs/gif/make.sh ad write    고른 것만 (ad notch write window days stills)
 #
 # 확인용 그림(장면을 모아 놓은 것)은 build/gif에 남는다.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-[ $# -gt 0 ] || set -- notch write window days stills
+[ $# -gt 0 ] || set -- ad notch write window days stills
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

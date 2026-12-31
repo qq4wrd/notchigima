@@ -85,6 +85,7 @@ import AppKit
     NSApplication.shared.setActivationPolicy(.prohibited); NSApp.appearance = NSAppearance(named: .aqua)
     let g: Gif
     switch scene {
+    case "ad": g = advert(tmp, icon: NSImage(contentsOfFile: "Resources/AppIcon.icns")!)
     case "notch": g = opening(tmp)
     case "write": g = writing(tmp)
     case "window": g = windowing(tmp)
