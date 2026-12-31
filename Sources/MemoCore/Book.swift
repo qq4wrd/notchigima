@@ -141,8 +141,6 @@ public final class Book {
         if wait { writing.sync {} }
     }
     public var pending: Bool { !unsaved.isEmpty }
-    /// 지금까지 맡긴 저장이 끝나면 부른다
-    public func settled(_ then: @escaping () -> Void) { writing.async { self.main(then) } }
 
     /// 다른 기기의 내용이 들어온 날의 md를 합친 글로 맞춘다. 보낸 기기도 md를 적어 보내므로, 그 파일이 도착할 틈을 두고 가끔 부른다.
     /// 보낸 기기가 적은 글과 같으면 md가 아직 없어도 만들지 않는다. 같은 이름의 파일을 두 기기가 만들면 iCloud가 '2026-12-31 2.md'를 남긴다.

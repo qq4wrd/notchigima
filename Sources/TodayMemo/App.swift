@@ -23,7 +23,7 @@ final class App: NSObject, NSApplicationDelegate {
         let book = Book(root: Files.root, device: Files.device, outbox: Files.local)
         book.read = Files.read; book.write = Files.write
         desk = Desk(book: book)
-        book.recover(); book.adopt(); desk.link()
+        book.recover(); book.adopt()
 
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.autosaveName = "TodayMemo"
@@ -66,7 +66,6 @@ final class App: NSObject, NSApplicationDelegate {
         add("메모 열기", #selector(openNote), key: "t"); add("최소화", #selector(minimize), key: "m", on: desk.mini)
         menu.addItem(.separator())
         add("저장 위치: " + Files.describe(Files.root), nil); add("저장 위치 바꾸기…", #selector(chooseFolder))
-        if Files.apart { add("아이폰과 연동" + (desk.stuck ? " (iCloud Drive에 저장하지 못했습니다)" : ""), #selector(flipPhone), on: UserDefaults.standard.bool(forKey: "phone")) }
         add("로그인할 때 열기", #selector(flipLogin), on: SMAppService.mainApp.status == .enabled)
         if keys.contains(where: { !$0.works }) { add("다른 앱이 쓰고 있어서 켜지 못한 단축키가 있습니다", nil) }
         menu.addItem(.separator())
@@ -84,12 +83,6 @@ final class App: NSObject, NSApplicationDelegate {
     }
     @objc private func flipLogin() {
         do { if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }; UserDefaults.standard.set(true, forKey: "login") } catch { tell("로그인 항목을 바꾸지 못했습니다.", error.localizedDescription) }
-    }
-    /// 아이폰은 Google Drive 같은 폴더를 열지 못하므로, iCloud Drive에도 함께 저장한다
-    @objc private func flipPhone() {
-        let on = !UserDefaults.standard.bool(forKey: "phone")
-        UserDefaults.standard.set(on, forKey: "phone"); desk.link()
-        if on { tell("아이폰과 연동을 켰습니다.", "이제 iCloud Drive의 TodayMemo 폴더에도 함께 저장합니다. 아이폰 앱에서 그 폴더를 고르면 연동됩니다.") }
     }
     /// OneDrive나 Google Drive 폴더처럼 다른 곳에 저장하고 싶을 때. 세 대에서 같은 폴더를 고르면 된다.
     @objc private func chooseFolder() {

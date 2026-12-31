@@ -178,10 +178,6 @@ final class BookTests: XCTestCase {
         cloud.load(d); cloud.load(old); XCTAssertEqual(Set(cloud.rows(d)), [Row("맥에서", .dot), Row("폰에서", .todo)]); XCTAssertEqual(cloud.rows(old), [Row("예전에 적은 것")])
         XCTAssertEqual(cloud.text(old), "예전에 적은 것\n"); XCTAssertEqual((FileManager.default.enumerator(atPath: here.path)?.allObjects as? [String] ?? []).filter { $0.contains("2026-12-31") || $0.contains(old.key) }, [])
     }
-    func testSettledComesAfterTheSave() {
-        let a = Mac("a", base), e = XCTestExpectation(); var there = false; a.book.edit(d, [Row("가")]); a.book.save()
-        a.book.settled { there = a.files.count == 2; e.fulfill() }; _ = XCTWaiter().wait(for: [e], timeout: 5); XCTAssertTrue(there)
-    }
     func testDeviceNameNeverChanges() {
         XCTAssertEqual(Shelf.device("00000000-0000-0000-0000-000000000000"), "97ca2853", "이름이 바뀌면 자기 기록을 다른 기기의 것으로 읽는다"); XCTAssertNotEqual(Shelf.device("a"), Shelf.device("b"))
     }

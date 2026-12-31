@@ -51,11 +51,6 @@ public struct Shelf {
         }
         return out
     }
-    /// 기록이 있는 달("2026-12")을 모두
-    func months() -> Set<String> {
-        let top = list(root)
-        return Set((top + top.filter { $0.hasPrefix(Shelf.hidden) }.flatMap { list(folder($0)) }).map { String($0.prefix(7)) }.filter { Day($0 + "-01") != nil })
-    }
     /// 읽지 못했거나 덜 온 파일이면 nil. 다음에 다시 읽는다.
     func page(_ r: Record) -> Page? { (try? read(r.url)).flatMap { try? Page(decoding: $0) }.flatMap { $0.day == r.day ? $0 : nil } }
 
