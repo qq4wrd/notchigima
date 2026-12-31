@@ -7,7 +7,7 @@ import AppKit
     let d = Day(), w = Book(root: tmp, device: "sample00")
     for (n, rows) in pages { w.edit(d + n, rows) }
     w.save(wait: true)
-    let desk = Desk(book: Book(root: tmp, device: "view0000"))
+    let desk = Desk(book: Book(root: tmp, device: "view0000"), keyboard: Keyboard())
     desk.panel.setFrame(NSRect(origin: .zero, size: size), display: false)
     spin(0.7)
     return desk
@@ -26,7 +26,7 @@ import AppKit
     a.mark(["-", "Space"], "불릿", ["-", " "]); a.type("화분에 물 주기"); a.enter(); a.enter()
     a.mark([">", "Space"], "토글", [">", " "]); a.type("장보기"); a.enter()
     a.mark(["[", "]"], "토글 안에도 체크박스", ["[", "]"]); a.type("우유"); a.enter(); a.type("달걀"); a.hold(0.4)
-    a.chord(["⌘", "Enter"], "체크") { precondition(a.pad.performKeyEquivalent(with: Show.key(36))) }; a.hold(0.9)
+    a.chord(["⌘", "Enter"], "체크") { precondition(a.desk.panel.keys(Show.key(36))) }; a.hold(0.9)
     a.say([], "눌러서 체크"); a.box("발표 자료"); a.leave(); a.hold(0.6)
     a.say([], "세모를 눌러 접기"); a.box("장보기"); a.hold(0.9)
     a.say([], "다시 눌러 펴기"); a.press(); a.leave(); a.hold(1.6)

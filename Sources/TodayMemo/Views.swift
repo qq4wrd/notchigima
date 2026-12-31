@@ -41,13 +41,13 @@ final class HeaderView: NSView {
     init(today: @escaping () -> Void, week: @escaping () -> Void, mini: @escaping () -> Void, pin: @escaping () -> Void) {
         self.today = Chip("오늘", tip: "오늘로 돌아가기", act: today)
         self.week = Chip("주간", tip: "한 주를 한꺼번에 보기", act: week)
-        self.mini = Chip("", tip: "최소화 (⌘4)", act: mini)
-        self.pin = Chip("", tip: "다른 곳을 눌러도 닫지 않기 (⌘P)", act: pin)
+        self.mini = Chip("", tip: "최소화", act: mini)
+        self.pin = Chip("", tip: "다른 곳을 눌러도 닫지 않기", act: pin)
         super.init(frame: .zero)
         title.lineBreakMode = .byTruncatingTail
         slider.controlSize = .mini; slider.isContinuous = true; slider.refusesFirstResponder = true; slider.trackFillColor = Look.dim
         slider.target = self; slider.action = #selector(slid)
-        slider.toolTip = "투명도 (⌘1 흐리게, ⌘2 중간, ⌘3 진하게)"; slider.setAccessibilityLabel("투명도")
+        slider.setAccessibilityLabel("투명도")
         for v in [title, slider, self.today, self.week, self.mini, self.pin] as [NSView] { addSubview(v) }
     }
     required init?(coder: NSCoder) { fatalError("쓰지 않음") }

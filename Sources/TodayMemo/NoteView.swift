@@ -237,16 +237,17 @@ final class NoteView: NSTextView {
         guard window?.firstResponder === self else { return super.performKeyEquivalent(with: event) }
         let shift = event.modifierFlags.contains(.shift)
         guard event.modifierFlags.contains(.command), event.modifierFlags.isDisjoint(with: [.option, .control]) else { return super.performKeyEquivalent(with: event) }
-        if [0, 6, 7, 9, 36, 76].contains(event.keyCode) { commit() }                // 한글을 조합하던 중이면 먼저 끝낸다
+        if [0, 6, 7, 9].contains(event.keyCode) { commit() }                        // 한글을 조합하던 중이면 먼저 끝낸다
         switch event.keyCode {
         case 0: selectAll(nil)                                                      // ⌘A
         case 6: if shift { undoManager?.redo() } else { undoManager?.undo() }       // ⌘Z, ⇧⌘Z
         case 7: cut(nil)                                                            // ⌘X
         case 8: copy(nil)                                                           // ⌘C
         case 9: paste(nil)                                                          // ⌘V
-        case 36, 76: if isEditable { breakUndoCoalescing(); run(rules.toggle(selectedRange())) }        // ⌘Enter
         default: return super.performKeyEquivalent(with: event)
         }
         return true
     }
+    /// 커서가 있는 줄을 체크하거나 풀고, 토글이면 접거나 편다
+    func check() { commit(); breakUndoCoalescing(); run(rules.toggle(selectedRange())) }
 }

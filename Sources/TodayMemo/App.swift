@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 import MemoCore
 import ServiceManagement
 
@@ -14,32 +13,33 @@ enum Main {
     }
 }
 
-/// 메뉴바 아이콘, 단축키, 오른쪽 클릭 메뉴
+/// 메뉴바 아이콘과 오른쪽 클릭 메뉴
 @MainActor
 final class App: NSObject, NSApplicationDelegate {
-    private var desk: Desk!, item: NSStatusItem!, keys: [HotKey] = []
+    private let keyboard = Keyboard()
+    private var desk: Desk!, item: NSStatusItem!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         takeOver()
         let book = Book(root: Files.root, device: Files.device, outbox: Files.local)
         book.read = Files.read; book.write = Files.write
-        desk = Desk(book: book)
+        desk = Desk(book: book, keyboard: keyboard)
         book.recover(); book.adopt()
 
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.autosaveName = "TodayMemo"
         item.button?.image = App.icon
-        item.button?.toolTip = "노치지마 (⌥⇧T)"
         item.button?.target = self; item.button?.action = #selector(pressed)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
 
-        // 단축키를 바꾸려면 여기를 고친다
-        keys = [HotKey(1, kVK_ANSI_T, optionKey | shiftKey) { [weak self] in self?.desk.toggle() },
-                HotKey(2, kVK_ANSI_M, optionKey | shiftKey) { [weak self] in self?.desk.minimizeKey() }]
+        keyboard.press = { [weak self] in if $0 == .open { self?.desk.toggle() } else { self?.desk.minimizeKey() } }
+        keyboard.changed.append { [weak self] in self?.tip() }
+        keyboard.listen(); tip()
 
         if !UserDefaults.standard.bool(forKey: "opened") { UserDefaults.standard.set(true, forKey: "opened"); desk.open() }      // 처음 한 번은 메모를 바로 보여 준다
         startAtLogin()
     }
+    private func tip() { item.button?.toolTip = keyboard.tip("노치지마", .open) }
     /// 메뉴바 아이콘. 네모 한 변이 14pt이다. 색은 macOS가 메뉴바에 맞춰 정한다.
     private static let icon: NSImage = {
         let i = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
@@ -59,19 +59,24 @@ final class App: NSObject, NSApplicationDelegate {
     @objc private func pressed() {
         let e = NSApp.currentEvent
         guard e?.type == .rightMouseUp || e?.modifierFlags.contains(.control) == true else { return desk.toggle(at: NSEvent.mouseLocation) }
+        item.menu = menu(); item.button?.performClick(nil); item.menu = nil
+    }
+    private func menu() -> NSMenu {
+        keyboard.check()
         let menu = NSMenu()
-        func add(_ title: String, _ act: Selector?, key: String = "", on: Bool = false) {
-            let i = NSMenuItem(title: title, action: act, keyEquivalent: key)
-            i.target = self; i.keyEquivalentModifierMask = [.option, .shift]; i.state = on ? .on : .off; menu.addItem(i)
+        func add(_ title: String, _ act: Selector?, key: Act? = nil, on: Bool = false) {
+            let i = NSMenuItem(title: title, action: act, keyEquivalent: "")
+            if let key { keyboard.show(key, on: i) }
+            i.target = self; i.state = on ? .on : .off; menu.addItem(i)
         }
-        add("메모 열기", #selector(openNote), key: "t"); add("최소화", #selector(minimize), key: "m", on: desk.mini)
+        add("메모 열기", #selector(openNote), key: .open); add("최소화", #selector(minimize), key: .shrink, on: desk.mini)
         menu.addItem(.separator())
         add("저장 위치: " + Files.describe(Files.root), nil); add("저장 위치 바꾸기…", #selector(chooseFolder))
         add("로그인할 때 열기", #selector(flipLogin), on: SMAppService.mainApp.status == .enabled)
-        if keys.contains(where: { !$0.works }) { add("다른 앱이 쓰고 있어서 켜지 못한 단축키가 있습니다", nil) }
+        if !keyboard.stuck.isEmpty { add("macOS나 다른 앱이 쓰고 있어서 작동하지 않는 단축키가 있습니다", nil) }
         menu.addItem(.separator())
         add("끝내기", #selector(quit))
-        item.menu = menu; item.button?.performClick(nil); item.menu = nil
+        return menu
     }
     @objc private func openNote() { desk.open() }
     @objc private func minimize() { desk.minimizeKey() }
@@ -112,26 +117,5 @@ final class App: NSObject, NSApplicationDelegate {
     private func tell(_ title: String, _ text: String) {
         let a = NSAlert(); a.messageText = title; a.informativeText = text
         NSApp.activate(ignoringOtherApps: true); a.runModal()
-    }
-}
-
-/// 어느 앱을 쓰고 있든 듣는 단축키
-final class HotKey {
-    private static var acts: [UInt32: () -> Void] = [:]
-    private var ref: EventHotKeyRef?
-    let works: Bool
-
-    init(_ id: UInt32, _ code: Int, _ modifiers: Int, act: @escaping () -> Void) {
-        if HotKey.acts.isEmpty {
-            var kind = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-            InstallEventHandler(GetEventDispatcherTarget(), { _, event, _ in
-                var hit = EventHotKeyID()
-                GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil, MemoryLayout<EventHotKeyID>.size, nil, &hit)
-                HotKey.acts[hit.id]?()
-                return noErr
-            }, 1, &kind, nil, nil)
-        }
-        HotKey.acts[id] = act
-        works = RegisterEventHotKey(UInt32(code), UInt32(modifiers), EventHotKeyID(signature: 0x4D454D4F, id: id), GetEventDispatcherTarget(), 0, &ref) == noErr
     }
 }

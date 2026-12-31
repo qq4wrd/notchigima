@@ -3,19 +3,21 @@ import MemoCore
 
 /// 다른 앱을 앞에서 밀어내지 않고 글자만 받는 창
 final class NotePanel: NSPanel {
-    var keys: (NSEvent) -> Bool = { _ in false }
+    var keys: (NSEvent) -> Bool = { _ in false }                // 메모의 단축키면 처리하고 true
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if keys(event) { return true }
         return super.performKeyEquivalent(with: event)
     }
+    /// ⌘가 없는 단축키는 위를 거치지 않고 바로 온다
+    override func sendEvent(_ event: NSEvent) { if event.type != .keyDown || !keys(event) { super.sendEvent(event) } }
 }
 
 /// 메모 창과 그 안에서 일어나는 일
 @MainActor
 final class Desk: NSObject, NSWindowDelegate {
-    private let book: Book, prefs = UserDefaults.standard
+    private let book: Book, keyboard: Keyboard, prefs = UserDefaults.standard
     private let panel: NotePanel, paper = PaperView(), strip = StripView()
     private let pad = NoteView.make(editable: true), all = NoteView.make(editable: false), leaf = LeafView()
     private let body: NSScrollView, weekly: NSScrollView, leftBox: NSScrollView
@@ -29,8 +31,8 @@ final class Desk: NSObject, NSWindowDelegate {
     private var typedAt = Date.distantPast, openedAt = Date.distantPast, closedAt = Date.distantPast, owed = false, beat = 0
     private var saving: Timer?, monitor: Any?
 
-    init(book: Book) {
-        self.book = book
+    init(book: Book, keyboard: Keyboard) {
+        self.book = book; self.keyboard = keyboard
         mini = prefs.bool(forKey: "mini"); pinned = prefs.bool(forKey: "pinned")
         panel = NotePanel(contentRect: NSRect(x: 0, y: 0, width: 340, height: 500), styleMask: [.borderless, .nonactivatingPanel, .resizable], backing: .buffered, defer: true)
         body = Desk.scroll(pad); weekly = Desk.scroll(all); leftBox = Desk.scroll(nil)
@@ -47,6 +49,7 @@ final class Desk: NSObject, NSWindowDelegate {
         panel.isOpaque = false; panel.backgroundColor = .clear
         panel.title = "노치지마"; panel.delegate = self
         panel.keys = { [weak self] in self?.key($0) ?? false }
+        keyboard.changed.append { [weak self] in self?.refresh() }
 
         paper.wantsLayer = true; leaf.wantsLayer = true
         for v in [body, weekly, leftBox, leaf, strip, header] as [NSView] { paper.addSubview(v) }
@@ -97,8 +100,9 @@ final class Desk: NSObject, NSWindowDelegate {
     private func refresh() {
         header.title.attributedStringValue = Look.title(view, week: week ? monday : nil, today: today, alarm: alarm)
         header.slim = mini; header.alarm = alarm; header.away = week || view != today; header.week.on = week; header.pin.on = pinned
-        header.mini.name(mini ? "날짜와 버튼 다시 보기 (⌘4)" : "최소화 (⌘4)"); header.mini.symbol(mini ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left")
-        header.pin.symbol(pinned ? "pin.fill" : "pin"); header.needsLayout = true
+        header.mini.name(keyboard.tip(mini ? "날짜와 버튼 다시 보기" : "최소화", .mini)); header.mini.symbol(mini ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left")
+        header.pin.name(keyboard.tip("다른 곳을 눌러도 닫지 않기", .pin)); header.pin.symbol(pinned ? "pin.fill" : "pin"); header.needsLayout = true
+        let levels = keyboard.tip("투명도", [(.faint, "흐리게"), (.middle, "중간"), (.solid, "진하게")]); if header.slider.toolTip != levels { header.slider.toolTip = levels }
 
         strip.show(monday, today: today, selected: week ? nil : view, marked: { book.page($0).written })
         strip.isHidden = mini; body.isHidden = week; weekly.isHidden = !week
@@ -250,7 +254,7 @@ final class Desk: NSObject, NSWindowDelegate {
 
     private func limit() { panel.minSize = mini ? NSSize(width: 150, height: 60) : NSSize(width: 290, height: 260) }
 
-    /// ⌘4. 날짜와 버튼을 숨기고 메모만 남긴다. 다시 부르면 돌아온다. 크기와 투명도는 상태마다 따로 기억한다.
+    /// 날짜와 버튼을 숨기고 메모만 남긴다. 다시 부르면 돌아온다. 크기와 투명도는 상태마다 따로 기억한다.
     func minimize() {
         pad.commit(); keep()
         let was = panel.frame
@@ -262,10 +266,10 @@ final class Desk: NSObject, NSWindowDelegate {
         if let a = (panel.screen ?? NSScreen.main)?.visibleFrame { f.origin.x = max(a.minX, min(f.minX, a.maxX - f.width)); f.origin.y = max(a.minY, f.minY) }
         panel.setFrame(f, display: true); panel.makeFirstResponder(pad)
     }
-    /// ⌥⇧M. 닫혀 있으면 최소화한 모양으로 연다.
+    /// 어느 앱에서나 듣는 단축키로 불렀을 때. 닫혀 있으면 최소화한 모양으로 연다.
     func minimizeKey() { if shown { minimize() } else { if !mini { minimize() }; open() } }
 
-    private static let levels: [CGFloat] = [0.3, 0.6, 1]          // ⌘1 흐리게(어둡게), ⌘2 중간, ⌘3 진하게(밝게)
+    private static let levels: [CGFloat] = [0.3, 0.6, 1]          // 흐리게(어둡게), 중간, 진하게(밝게)
     private var opacity: CGFloat {
         get { CGFloat(prefs.object(forKey: mini ? "opacity.mini" : "opacity.full") as? Double ?? (mini ? 0.6 : 1)) }
         set { prefs.set(Double(newValue), forKey: mini ? "opacity.mini" : "opacity.full") }
@@ -280,19 +284,19 @@ final class Desk: NSObject, NSWindowDelegate {
         panel.hasShadow = v > 0.95; panel.invalidateShadow()
     }
 
-    /// 메모에 커서가 있을 때 듣는 단축키. 다른 앱도 쓰는 키라서 메모 밖에서는 듣지 않는다. 자판 위치로 보아서 한글 상태에서도 듣는다.
+    /// 메모에 커서가 있을 때 듣는 단축키. 다른 앱도 쓰는 키라서 메모 밖에서는 듣지 않는다.
     private func key(_ e: NSEvent) -> Bool {
-        let m = e.modifierFlags.intersection([.command, .option, .shift, .control])
-        if m == [.command, .option], e.keyCode == 126 { fade(to: opacity + 0.1); return true }        // ⌥⌘↑ 진하게
-        if m == [.command, .option], e.keyCode == 125 { fade(to: opacity - 0.1); return true }        // ⌥⌘↓ 흐리게
-        guard m == [.command] else { return false }
-        switch e.keyCode {
-        case 18, 83: fade(to: Desk.levels[0])                               // ⌘1 (뒤의 번호는 숫자 키패드)
-        case 19, 84: fade(to: Desk.levels[1])                               // ⌘2
-        case 20, 85: fade(to: Desk.levels[2])                               // ⌘3
-        case 21, 86: if !e.isARepeat { minimize() }                         // ⌘4
-        case 35: if !e.isARepeat, !mini { flipPin() }                       // ⌘P. 최소화한 동안은 어차피 닫히지 않는다
-        case 13: close()                                                    // ⌘W
+        let k = Keys(e)
+        if k == Keys(126, [.command, .option]) { fade(to: opacity + 0.1); return true }        // ⌥⌘↑ 진하게
+        if k == Keys(125, [.command, .option]) { fade(to: opacity - 0.1); return true }        // ⌥⌘↓ 흐리게
+        if k == Keys(13, .command) { close(); return true }                                    // ⌘W
+        switch keyboard.keys.act(k, anywhere: false) {
+        case .faint: fade(to: Desk.levels[0])
+        case .middle: fade(to: Desk.levels[1])
+        case .solid: fade(to: Desk.levels[2])
+        case .mini: if !e.isARepeat { minimize() }
+        case .pin: if !e.isARepeat, !mini { flipPin() }                     // 최소화한 동안은 어차피 닫히지 않는다
+        case .check: if panel.firstResponder === pad { pad.check() }
         default: return false
         }
         return true
