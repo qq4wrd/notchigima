@@ -91,6 +91,7 @@ import AppKit
     case "window": g = windowing(tmp)
     case "days": g = dating(tmp)
     case "stills": try stills(tmp, out); print("stills: today.png, today-dark.png, week.png, opacity.png"); return
+    case "dmg": try backdrop(URL(fileURLWithPath: "Resources/dmg")); print("dmg: Resources/dmg/background.png, background@2x.png"); return
     default: print("없는 장면: \(scene)"); exit(1)
     }
     let file = out.appendingPathComponent(scene + ".gif"), bytes = try g.write(file), wide = g.w > g.h
