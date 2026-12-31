@@ -157,6 +157,20 @@ final class EditingTests: XCTestCase {
         XCTAssertNil(Editing.patch(a as NSString, to: a, caret: NSRange(location: 0, length: 0)))
         let x = "a😀b", y = "a😁b", f = Editing.patch(x as NSString, to: y, caret: NSRange(location: 3, length: 0))!; XCTAssertEqual((x as NSString).replacingCharacters(in: f.range, with: f.text), y); XCTAssertEqual(f.range.length, 2)
     }
+    func testPatchFollowsTheLineOfTheCaret() {
+        // 다른 기기가 커서의 윗줄과 아랫줄을 한꺼번에 고쳐도 적던 줄에 남는다
+        func at(_ old: [Row], _ line: Int, _ column: Int, _ new: [Row]) -> String {
+            let p = Pad(old), i = Editing.para(at: p.start(line), in: p.ns).body + column, to = Script.write(new, p.folds) as NSString, e = Editing.patch(p.ns, to: to as String, caret: NSRange(location: i, length: 0))!
+            XCTAssertEqual(p.ns.replacingCharacters(in: e.range, with: e.text), to as String)
+            let x = Editing.settle(to, e.select, from: e.select).location, q = Editing.para(at: x, in: to); return to.substring(with: NSRange(location: q.body, length: x - q.body)) + "|" + to.substring(with: NSRange(location: x, length: q.end - x))
+        }
+        let old = [Row("우유"), Row("빵", .todo), Row("전화", .todo)]
+        XCTAssertEqual(at(old, 2, 2, [Row("우유 2개"), Row("빵", .done), Row("전화", .todo), Row("맥에서", .dot)]), "전화|")
+        XCTAssertEqual(at(old, 1, 0, [Row("먼저"), Row("우유"), Row("빵", .done), Row("전화하기", .todo)]), "|빵", "표시가 바뀐 줄도 같은 줄이다")
+        XCTAssertEqual(at(old, 1, 1, [Row("우유 2개"), Row("빵", .todo, 0), Row("사이"), Row("전화", .done)]), "빵|")
+        XCTAssertEqual(at([Row("", .todo), Row("가"), Row("", .todo)], 2, 0, [Row("새 줄"), Row("", .todo), Row("가"), Row("", .todo), Row("끝")]), "|", "빈 줄이 여럿이어도")
+        XCTAssertEqual(at(old, 1, 1, [Row("우유 2개"), Row("전화 끝", .done)]).contains("|"), true, "적던 줄이 없어졌어도 글 안에 선다")
+    }
     func testTypingOverWholeLinesLeavesTheNextLineAlone() {
         let rows = [Row("abc", .todo), Row("def", .done), Row("ghi")]
         var p = Pad(rows); p.select(0, p.start(1)); p.type("x"); XCTAssertEqual(p.rows, [Row("x", .todo), Row("def", .done), Row("ghi")], "세 번 눌러 고른 한 줄")

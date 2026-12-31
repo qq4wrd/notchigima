@@ -376,11 +376,29 @@ public struct Editing {
         if a > 0, a < s.length || a < n.length, UTF16.isLeadSurrogate(s.character(at: a - 1)) { a -= 1 }         // 이모지를 반으로 자르지 않는다
         if b > 0, UTF16.isTrailSurrogate(s.character(at: s.length - b)) { b -= 1 }
         let from = a, to = s.length - b, size = n.length - b - a
-        func moved(_ i: Int) -> Int { i <= from ? i : i >= to ? i + size - (to - from) : from + min(i - from, size) }
+        func moved(_ i: Int) -> Int {
+            if i <= from { return i }
+            if i <= to, let x = follow(i, s, n) { return x }
+            return i >= to ? i + size - (to - from) : from + min(i - from, size)
+        }
         var e = Edit(from, to, n.substring(with: NSRange(location: a, length: size)), caret: 0)
         let x = moved(caret.location), y = moved(caret.location + caret.length)
         e.select = NSRange(location: x, length: max(0, y - x))
         return e
+    }
+    /// 바뀐 부분에 있던 자리가 새 글에서 어디인지. 같은 글이 적힌 줄을 찾아 그 줄의 같은 칸으로 본다. 그 줄이 없어졌으면 nil
+    private static func follow(_ i: Int, _ s: NSString, _ n: NSString) -> Int? {
+        func lines(_ s: NSString) -> [(p: Para, text: String)] {
+            var out: [(Para, String)] = [], at = 0
+            while at <= s.length { let p = para(at: at, in: s); out.append((p, s.substring(with: NSRange(location: p.body, length: p.end - p.body)))); at = p.end + 1 }
+            return out
+        }
+        let old = lines(s), new = lines(n), d = new.map(\.text).difference(from: old.map(\.text))
+        guard var k = old.lastIndex(where: { $0.p.start <= i }) else { return nil }
+        let column = max(0, i - old[k].p.body), was = k
+        for case .remove(let o, _, _) in d.removals { if o == was { return nil }; if o < was { k -= 1 } }
+        for case .insert(let o, _, _) in d.insertions where o <= k { k += 1 }
+        return new[k].p.body + column
     }
 }
 
