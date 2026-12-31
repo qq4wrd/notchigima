@@ -28,6 +28,8 @@ final class Desk: NSObject, NSWindowDelegate {
     private var picks: [Book.Pick] = [], from = Day()
     private var typedAt = Date.distantPast, openedAt = Date.distantPast, closedAt = Date.distantPast, owed = false, beat = 0
     private var saving: Timer?, monitor: Any?
+    private var bridge: Bridge?             // 저장 위치가 iCloud Drive가 아닐 때, 아이폰이 쓰는 폴더와 잇는다
+    private(set) var stuck = false          // 아이폰이 쓰는 폴더에 적지 못했는지
 
     init(book: Book) {
         self.book = book
@@ -138,7 +140,7 @@ final class Desk: NSObject, NSWindowDelegate {
 
     private func show(_ day: Day) {
         pad.commit()
-        if day != view { book.save(); view = day; pad.show(book.page(day).rows) }
+        if day != view { store(); view = day; pad.show(book.page(day).rows) }
         monday = day.monday; week = false
         refresh(); reload()
         if shown { panel.makeFirstResponder(pad) }
@@ -170,7 +172,8 @@ final class Desk: NSObject, NSWindowDelegate {
         saving?.invalidate()
         saving = Timer.scheduledTimer(timeInterval: 0.6, target: self, selector: #selector(saveNow), userInfo: nil, repeats: false)
     }
-    @objc private func saveNow() { book.save() }
+    @objc private func saveNow() { store() }
+    private func store() { book.save(); if bridge != nil { book.settled { [weak self] in self?.carry() } } }
 
     private func reload(_ then: @escaping () -> Void = {}) {
         book.load(monday...(monday + 6))
@@ -188,7 +191,23 @@ final class Desk: NSObject, NSWindowDelegate {
         if now != today { owed = owed || (view == today && !week); today = now; refresh(); reload() }
         if owed, !(panel.isKeyWindow && Date().timeIntervalSince(typedAt) < 60), !pad.hasMarkedText() { owed = false; show(today) }
         beat += 1
-        if shown || beat % 15 == 0 { reload(); if book.pending { book.save() }; book.publish() }
+        if shown || beat % 15 == 0 { reload(); if book.pending { store() }; book.publish() }
+        if shown || beat % 5 == 0 { carry(all: beat % 150 == 0) }
+    }
+
+    /// 아이폰과 잇기를 켜고 끈 뒤에, 그리고 저장 위치를 바꾼 뒤에 부른다
+    func link() {
+        bridge = prefs.bool(forKey: "phone") && Files.apart ? Bridge(Files.shelf(Files.root), Files.shelf(Files.phone), device: book.device) : nil
+        stuck = false; carry(all: true)
+    }
+    /// 아이폰이 쓰는 폴더와 맞춘다. 평소에는 요즘 것과 보고 있는 것만 보고, 가끔 모든 달을 살핀다.
+    private func carry(all: Bool = false) {
+        guard let bridge else { return }
+        bridge.carry(all ? nil : Set([today + -31, today, today + 7, monday, monday + 6, view].map(\.month))) { [weak self] news, problem in
+            guard let self, self.bridge === bridge else { return }
+            self.stuck = problem != nil
+            if !news.isEmpty { self.reload() }
+        }
     }
 
     // MARK: 열고 닫기
@@ -206,7 +225,7 @@ final class Desk: NSObject, NSWindowDelegate {
             place(at: mouse); calm(paper)
         }
         shown = true
-        refresh(); reload()
+        refresh(); reload(); carry()
         panel.orderFrontRegardless(); panel.makeKey(); openedAt = Date()
         appear(1, 0.16); Pointer.follow(true)
         panel.makeFirstResponder(week ? all : pad)
@@ -214,7 +233,7 @@ final class Desk: NSObject, NSWindowDelegate {
     }
     func close() {
         guard shown else { return }
-        pad.commit(); book.save()
+        pad.commit(); store()
         shown = false; closedAt = Date()
         appear(0, 0.12)
         Timer.scheduledTimer(timeInterval: 0.13, target: self, selector: #selector(gone), userInfo: nil, repeats: false)
@@ -238,8 +257,8 @@ final class Desk: NSObject, NSWindowDelegate {
         guard pinned || mini else { return close() }
         pad.commit(); panel.orderOut(nil); panel.orderFrontRegardless()
     }
-    func finish() { pad.commit(); book.save(wait: true) }
-    func move(to folder: URL) { pad.commit(); book.move(to: folder); reload() }
+    func finish() { pad.commit(); book.save(wait: true); carry(); bridge?.wait() }
+    func move(to folder: URL) { pad.commit(); book.move(to: folder); reload(); link() }
 
     /// 고정했거나 최소화했으면 지난번 자리에, 아니면 메뉴바 아이콘 아래에 연다
     private func place(at mouse: NSPoint?) {

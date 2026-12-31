@@ -12,6 +12,12 @@ enum Files {
         if let path = UserDefaults.standard.string(forKey: "folder") { return URL(fileURLWithPath: path, isDirectory: true) }
         return FileManager.default.fileExists(atPath: icloud.path) ? icloud.appendingPathComponent("TodayMemo", isDirectory: true) : local
     }
+    /// 아이폰은 iCloud Drive에 있는 폴더만 쓸 수 있다. 맥이 다른 곳에 저장하면 이 폴더와 이어 준다.
+    static let phone = icloud.appendingPathComponent("TodayMemo", isDirectory: true)
+    /// iCloud Drive를 쓰면서 메모는 다른 곳에 저장하고 있는지. 그럴 때만 아이폰과 이어 줄 필요가 있다.
+    static var apart: Bool { FileManager.default.fileExists(atPath: icloud.path) && !(root.path + "/").hasPrefix(icloud.path + "/") }
+    static func shelf(_ root: URL) -> Shelf { var s = Shelf(root); s.read = read; s.write = write; return s }
+
     static func describe(_ url: URL) -> String {
         if url.path == local.path { return "이 맥에만 저장 (iCloud Drive가 꺼져 있음)" }
         return url.path.hasPrefix(icloud.path + "/") ? "iCloud Drive" + url.path.dropFirst(icloud.path.count) : (url.path as NSString).abbreviatingWithTildeInPath
