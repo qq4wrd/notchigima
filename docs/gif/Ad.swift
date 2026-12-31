@@ -152,6 +152,7 @@ private let tasks = ["초안 수요일까지", "참고문헌 3편", "학회 등�
         if t < done { rise("누르면,", 66, ink, at: NSPoint(x: 48, y: 316), t, 0.45, align: 0); rise("바로.", 66, ink, at: NSPoint(x: 48, y: 236), t, press + 0.05, align: 0) }
         else { rise("적으면,", 66, ink, at: NSPoint(x: 48, y: 316), t, done, align: 0); rise("끝.", 66, ink, at: NSPoint(x: 48, y: 236), t, done + 0.3, align: 0) }
         for (i, k) in ["⌥", "⇧", "T"].enumerated() { pop(t, 0.5 + Double(i) * 0.06, about: NSPoint(x: 80 + CGFloat(i) * 76, y: 132)) { keycap(k, NSRect(x: 48 + CGFloat(i) * 76, y: 100, width: 64, height: 64), down: t >= press && t < press + 0.28, .systemFont(ofSize: 29, weight: .semibold)) } }
+        fine("※ 본 광고의 단축키는 기본값이며, 원하는 키로 바꿀 수 있습니다.", 11, at: NSPoint(x: 48, y: 28.5), align: 0, span(t, 0.6, 0.3))
         let q = span(t, press, 0.7); if q > 0, q < 1 { color(0x2F6FDE, 1 - q * q).setStroke(); let e = 9 + 26 * q, o = NSBezierPath(ovalIn: NSRect(x: icon.x - e, y: icon.y - e, width: e * 2, height: e * 2)); o.lineWidth = 3.5 - q * 2; o.stroke() }
         let n = min(max(Int((t - write) / pace), 0), typed.count - 1), fade = span(t, press + 0.04, 0.16)          // 앱과 같은 0.16초
         group(alpha: fade) {

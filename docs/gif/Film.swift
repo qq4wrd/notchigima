@@ -80,6 +80,8 @@ func width(_ s: String, _ size: CGFloat, _ w: NSFont.Weight = .heavy) -> CGFloat
     let l = CTLineCreateWithAttributedString(set(s, size, v, w)), n = CGFloat(CTLineGetTypographicBounds(l, nil, nil, nil))
     pen.textPosition = CGPoint(x: p.x - n * align, y: p.y - size * 0.355); CTLineDraw(l, pen)
 }
+/// 광고 아래에 붙는 것 같은 작고 옅은 글씨
+@MainActor func fine(_ s: String, _ size: CGFloat, at p: NSPoint, align: CGFloat = 0.5, _ alpha: CGFloat = 1) { group(alpha: 0.42 * alpha) { write(s, size, 0, at: p, .regular, align: align) } }
 /// 낱말이 하나씩 떠오르며 나타난다
 @MainActor func rise(_ s: String, _ size: CGFloat, _ v: UInt32, at p: NSPoint, _ t: Double, _ from: Double, _ w: NSFont.Weight = .heavy, align: CGFloat = 0.5) {
     let whole = set(s, size, v, w), l = CTLineCreateWithAttributedString(whole), left = p.x - CGFloat(CTLineGetTypographicBounds(l, nil, nil, nil)) * align

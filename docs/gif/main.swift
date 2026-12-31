@@ -39,9 +39,10 @@ import AppKit
 /// 창: 투명도, 최소화. 메모만 크게 보여 준다. 비치는 정도가 보이게 뒤에 풍경을 둔다.
 @MainActor func windowing(_ tmp: URL) -> Gif {
     let W: CGFloat = 420, H: CGFloat = 458, full = NSRect(x: 40, y: 102, width: 340, height: 320)
-    let s = Stage(W, H, caption: 34) {
+    let s = Stage(W, H, caption: 41) {
         color(0xECECE7).setFill(); NSRect(x: 0, y: 0, width: W, height: H).fill()
         scenery(NSRect(x: 0, y: 66, width: W, height: H - 66), sun: (0.8, 0.69), size: 0.17, tall: 0.8)
+        fine("※ 단축키는 원하는 키로 바꿀 수 있습니다.", 9.5, at: NSPoint(x: W / 2, y: 11))
     }
     s.place = full
     let desk = rig([(0, [Row("오후 3시 팀 회의"), Row("발표 자료 고치기", .todo), Row("메일 답장하기", .todo), Row("점심 예약", .done), Row("화분에 물 주기", .dot)])], full.size, tmp), a = Show(desk, s)
@@ -90,7 +91,7 @@ import AppKit
     case "write": g = writing(tmp)
     case "window": g = windowing(tmp)
     case "days": g = dating(tmp)
-    case "stills": try stills(tmp, out); print("stills: today.png, today-dark.png, week.png, opacity.png"); return
+    case "stills": try stills(tmp, out); print("stills: today.png, today-dark.png, week.png, opacity.png, keys.png"); return
     case "dmg": try backdrop(URL(fileURLWithPath: "Resources/dmg")); print("dmg: Resources/dmg/background.png, background@2x.png"); return
     default: print("없는 장면: \(scene)"); exit(1)
     }
