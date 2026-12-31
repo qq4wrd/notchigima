@@ -33,7 +33,7 @@ jobs:
 
           ---
 
-          - 아래 **Nochijima.dmg** 내려받기 → [설치 방법]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#설치)
+          - 아래 **Notchigima.dmg** 내려받기 → [설치 방법]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#설치)
           END
 
       - name: 테스트
@@ -47,4 +47,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           name="$(plutil -extract CFBundleDisplayName raw Resources/Info.plist)"
-          gh release create "$GITHUB_REF_NAME" build/Nochijima.dmg --verify-tag --title "$name ${GITHUB_REF_NAME#v}" --notes-file build/notes.md
+          gh release create "$GITHUB_REF_NAME" build/Notchigima.dmg --verify-tag --title "$name ${GITHUB_REF_NAME#v}" --notes-file build/notes.md

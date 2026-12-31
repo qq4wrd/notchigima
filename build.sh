@@ -1,6 +1,6 @@
 #!/bin/bash
 # bash build.sh        빌드해서 응용 프로그램 폴더에 넣고 실행한다
-# bash build.sh dmg    나눠 줄 build/Nochijima.dmg를 만든다 (이 맥에는 설치하지 않는다)
+# bash build.sh dmg    나눠 줄 build/Notchigima.dmg를 만든다 (이 맥에는 설치하지 않는다)
 set -euo pipefail
 cd "$(dirname "$0")"
 mode="${1:-install}"
@@ -38,8 +38,8 @@ codesign --force --sign - --requirements "=designated => identifier \"$(plutil -
 
 if [ "$mode" = dmg ]; then
   [ -x build/venv/bin/dmgbuild ] || { python3 -m venv build/venv; build/venv/bin/pip install -q --disable-pip-version-check --require-hashes --only-binary :all: -r Resources/dmg/requirements.txt; }
-  build/venv/bin/dmgbuild -s Resources/dmg/settings.py -D app="$app" "$name" build/Nochijima.dmg
-  echo "만들었습니다: build/Nochijima.dmg"
+  build/venv/bin/dmgbuild -s Resources/dmg/settings.py -D app="$app" "$name" build/Notchigima.dmg
+  echo "만들었습니다: build/Notchigima.dmg"
   exit
 fi
 
