@@ -375,6 +375,24 @@ public enum Markdown {
         switch r.kind { case .text, .note: mark = ""; case .todo, .moved: mark = "- [ ] "; case .done: mark = "- [x] "; case .dot, .open, .shut: mark = "- " }
         return String(repeating: "  ", count: r.indent) + mark + r.text
     }
+    /// 하루치를 사람이 읽는 파일로. 적은 그대로 남기되, 마크다운에 없는 토글은 세모(`▾` 펼침, `▸` 접힘)를, 옮긴 일은 화살표를 붙인 불릿으로 적는다.
+    /// 줄 끝의 빈칸 두 개와 목록 뒤의 빈 줄은, 마크다운을 보여 주는 앱에서 윗줄에 붙어 버리지 않게 하려고 넣는다.
+    public static func file(_ rows: [Row]) -> String {
+        let marks: [Kind: String] = [.todo: "- [ ] ", .done: "- [x] ", .moved: "- → ", .dot: "- ", .open: "- ▾ ", .shut: "- ▸ "]
+        var rows = rows, holders: [Int] = []                                // 지금 줄을 품은 목록 줄들의 들여쓰기
+        while let l = rows.last, l.kind == .text, l.blank { rows.removeLast() }
+        let lines = rows.map { r -> (text: String, depth: Int, list: Bool) in
+            holders = r.item ? holders.filter { $0 < r.indent } : []
+            let depth = holders.count, mark = marks[r.kind]
+            if mark != nil { holders.append(r.indent) }
+            return (mark == nil && r.blank ? "" : String(repeating: "    ", count: depth) + (mark ?? "") + r.text, depth, mark != nil)
+        }
+        return lines.indices.map { i in
+            let l = lines[i]
+            guard i + 1 < lines.count, case let n = lines[i + 1], !n.list, !n.text.isEmpty, !l.text.isEmpty else { return l.text + "\n" }
+            return l.text + (n.depth == l.depth + (l.list ? 1 : 0) ? "  \n" : "\n\n")
+        }.joined()
+    }
     private static let box = try! NSRegularExpression(pattern: #"^(\s*)(?:[-*+•]\s+)?\[([ xX]?)\]\s*(.*)$"#)
     private static let dot = try! NSRegularExpression(pattern: #"^(\s*)[-*+•]\s+(.*)$"#)
 

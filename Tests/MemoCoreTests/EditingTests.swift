@@ -117,6 +117,33 @@ final class EditingTests: XCTestCase {
         p = Pad([Row("가", .todo)]); p.paste(" 나"); XCTAssertEqual(p.rows, [Row("가 나", .todo)])
         p = Pad(); p.paste("\u{E001}\t가짜 표시"); XCTAssertEqual(p.rows, [Row("\t가짜 표시")])
     }
+    /// 사람이 읽는 md. 가운뎃점은 줄 끝의 빈칸이다.
+    func testFileKeepsWhatWasWritten() {
+        let rows = [Row("오후 3시 팀 회의"), Row("장소는 2층"), Row(""), Row("발표 자료", .todo), Row("점심 예약", .done), Row("택배", .moved), Row("화분", .dot), Row("장보기", .open), Row("퇴근길에", .note, 1), Row("봉투 챙기기", .note, 1),
+                    Row("우유", .todo, 1), Row("저지방", .note, 2), Row("영수증", .note, 1), Row("읽을 글", .shut), Row("접힌 줄", .dot, 1), Row("끝"), Row("")]
+        XCTAssertEqual(Markdown.file(rows), """
+            오후 3시 팀 회의··
+            장소는 2층
+
+            - [ ] 발표 자료
+            - [x] 점심 예약
+            - → 택배
+            - 화분
+            - ▾ 장보기··
+                퇴근길에··
+                봉투 챙기기
+                - [ ] 우유··
+                    저지방
+
+                영수증
+            - ▸ 읽을 글
+                - 접힌 줄
+
+            끝
+
+            """.replacingOccurrences(of: "·", with: " "))
+        XCTAssertEqual(Markdown.file([]), ""); XCTAssertEqual(Markdown.file([Row("윗줄이 없는 깊은 줄", .todo, 2)]), "- [ ] 윗줄이 없는 깊은 줄\n")
+    }
     func testCopy() {
         let rows = [Row("a", .todo), Row("b", .dot, 1), Row("c", .done), Row("d", .moved), Row("e")], p = Pad(rows)
         let all = p.rules.copy(NSRange(location: 0, length: p.ns.length)); XCTAssertEqual(all.text, "- [ ] a\n  - b\n- [x] c\n- [ ] d\ne"); XCTAssertEqual(all.rows, rows)
