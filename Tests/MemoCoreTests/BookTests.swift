@@ -168,6 +168,23 @@ final class BookTests: XCTestCase {
         XCTAssertEqual(Set(b.rows(d)), [Row("a의 글", .dot), Row("b의 글", .dot)]); XCTAssertEqual(a.text(d), Markdown.file(b.rows(d)), "먼저 있던 글이 md에서 빠지지 않는다")
     }
 
+    /// 아이폰에서 폴더를 고르기 전에 적은 메모. 한 달이 넘어서 화면에 올리지 않은 날까지 모두 옮겨진다.
+    func testChoosingAFolderLaterMovesEverythingFromThisDevice() {
+        let here = base.appendingPathComponent("here"), cloud = Mac("mac", base), old = d + -200; cloud.write(d, [Row("맥에서", .dot)])
+        func open() -> Book { let b = Book(root: here, device: "phone", outbox: here); b.main = { $0() }; return b }
+        let first = open(); first.edit(old, [Row("예전에 적은 것")]); first.save(wait: true)
+        let b = open(), e = XCTestExpectation(); b.edit(d, [Row("폰에서", .todo)]); b.move(to: cloud.dir)
+        b.load(d...d) { e.fulfill() }; _ = XCTWaiter().wait(for: [e], timeout: 5); b.save(wait: true)
+        cloud.load(d); cloud.load(old); XCTAssertEqual(Set(cloud.rows(d)), [Row("맥에서", .dot), Row("폰에서", .todo)]); XCTAssertEqual(cloud.rows(old), [Row("예전에 적은 것")])
+        XCTAssertEqual(cloud.text(old), "예전에 적은 것\n"); XCTAssertEqual((FileManager.default.enumerator(atPath: here.path)?.allObjects as? [String] ?? []).filter { $0.contains("2026-12-31") || $0.contains(old.key) }, [])
+    }
+    func testSettledComesAfterTheSave() {
+        let a = Mac("a", base), e = XCTestExpectation(); var there = false; a.book.edit(d, [Row("가")]); a.book.save()
+        a.book.settled { there = a.files.count == 2; e.fulfill() }; _ = XCTWaiter().wait(for: [e], timeout: 5); XCTAssertTrue(there)
+    }
+    func testDeviceNameNeverChanges() {
+        XCTAssertEqual(Shelf.device("00000000-0000-0000-0000-000000000000"), "97ca2853", "이름이 바뀌면 자기 기록을 다른 기기의 것으로 읽는다"); XCTAssertNotEqual(Shelf.device("a"), Shelf.device("b"))
+    }
     func testMovingTheFolder() {
         let a = Mac("a", base), other = base.appendingPathComponent("other"); a.write(d, [Row("가")]); a.book.move(to: other); a.load(d); a.book.save(wait: true)
         let b = Book(root: other, device: "z"); b.main = { $0() }; let e = XCTestExpectation(); b.load(d...d) { e.fulfill() }; _ = XCTWaiter().wait(for: [e], timeout: 5); XCTAssertEqual(b.page(d).rows, [Row("가")])

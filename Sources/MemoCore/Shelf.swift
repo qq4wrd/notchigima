@@ -13,6 +13,14 @@ public struct Shelf {
     public var list: (URL) -> [String] = { (try? FileManager.default.contentsOfDirectory(atPath: $0.path)) ?? [] }
     public init(_ root: URL) { self.root = root }
 
+    /// 기록 파일의 이름에 넣을, 기기마다 다른 여덟 글자. 기기 고유 번호로 만들어서 다른 기기로 옮겨 온 설정과 겹치지 않는다. 번호 자체는 어디에도 남기지 않는다.
+    public static func device(_ id: String) -> String {
+        var hash: UInt64 = 0xcbf29ce484222325
+        for b in ("TodayMemo" + id).utf8 { hash = (hash ^ UInt64(b)) &* 0x100000001b3 }
+        let hex = String(hash, radix: 16)
+        return String((String(repeating: "0", count: 16 - hex.count) + hex).prefix(8))
+    }
+
     static let hidden = ".todaymemo"
     func record(_ day: Day, _ device: String) -> URL { folder(Shelf.hidden).appendingPathComponent(day.month, isDirectory: true).appendingPathComponent("\(day.key).\(device).json") }
     func text(_ day: Day) -> URL { folder(day.month).appendingPathComponent(day.key + ".md") }

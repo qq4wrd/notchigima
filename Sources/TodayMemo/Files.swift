@@ -1,5 +1,6 @@
 import Foundation
 import IOKit
+import MemoCore
 
 /// 기록을 어디에, 어떤 이름으로, 어떻게 쓰는지
 enum Files {
@@ -16,15 +17,12 @@ enum Files {
         return url.path.hasPrefix(icloud.path + "/") ? "iCloud Drive" + url.path.dropFirst(icloud.path.count) : (url.path as NSString).abbreviatingWithTildeInPath
     }
 
-    /// 맥마다 다른 짧은 이름. 기기 고유 번호를 섞어 만들어서, 다른 맥으로 옮겨 온 설정과 겹치지 않는다. 번호 자체는 저장하지 않는다.
+    /// 맥마다 다른 짧은 이름
     static let device: String = {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPlatformExpertDevice"))
         defer { IOObjectRelease(service) }
         let id = IORegistryEntryCreateCFProperty(service, "IOPlatformUUID" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? String
-        var hash: UInt64 = 0xcbf29ce484222325
-        for b in ("TodayMemo" + (id ?? ProcessInfo.processInfo.hostName)).utf8 { hash = (hash ^ UInt64(b)) &* 0x100000001b3 }
-        let hex = String(hash, radix: 16)
-        return String((String(repeating: "0", count: 16 - hex.count) + hex).prefix(8))
+        return Shelf.device(id ?? ProcessInfo.processInfo.hostName)
     }()
 
     // 동기화 프로그램이 같은 파일을 만지는 때와 겹치지 않게 순서를 맞춘다

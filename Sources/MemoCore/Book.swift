@@ -25,10 +25,11 @@ public final class Book {
     private var old: [Day: Set<URL>] = [:]              // 새 자리에 옮겨 적고 나면 지울, 예전 버전이 적은 이 기기의 파일
     private var stale: [Day: Bool] = [:]                // 다른 기기의 내용이 들어와서 md를 다시 봐야 하는 날. 값은 md가 없을 때 새로 만들지
 
-    /// 저장 폴더에 다 쓸 때까지 장을 잠시 두는 곳(이 맥 안). 저장 폴더에 쓰지 못한 채 앱이 꺼져도 여기서 되살린다.
-    private let outbox: URL?
+    /// 저장 폴더에 다 쓸 때까지 장을 잠시 두는 곳(이 기기 안). 저장 폴더에 쓰지 못한 채 앱이 꺼져도 여기서 되살린다. 이곳이 곧 저장 폴더면 쓰지 않는다.
+    private var outbox: URL? { spare?.path == root.path ? nil : spare }
+    private let spare: URL?
 
-    public init(root: URL, device: String, outbox: URL? = nil) { self.root = root; self.device = device; self.outbox = outbox?.path == root.path ? nil : outbox }
+    public init(root: URL, device: String, outbox: URL? = nil) { self.root = root; self.device = device; spare = outbox }
 
     public func page(_ day: Day) -> Page { pages[day] ?? Page(day) }
 
@@ -124,10 +125,10 @@ public final class Book {
     public func save(wait: Bool = false) {
         for day in unsaved {
             unsaved.remove(day); stale[day] = nil
-            let p = page(day), shelf = shelf, to = shelf.record(day, device), past = old.removeValue(forKey: day) ?? []
+            let p = page(day), shelf = shelf, to = shelf.record(day, device), past = old.removeValue(forKey: day) ?? [], here = outbox.map { Shelf($0) }
             writing.async { [self] in
                 do {
-                    let data = try p.encoded(), fm = FileManager.default, here = outbox.map { Shelf($0) }, spare = here?.record(day, device)
+                    let data = try p.encoded(), fm = FileManager.default, spare = here?.record(day, device)
                     if let spare { try? fm.createDirectory(at: spare.deletingLastPathComponent(), withIntermediateDirectories: true); try? data.write(to: spare, options: .atomic) }
                     try shelf.put(data, to)
                     try shelf.copy(p)
@@ -140,6 +141,8 @@ public final class Book {
         if wait { writing.sync {} }
     }
     public var pending: Bool { !unsaved.isEmpty }
+    /// 지금까지 맡긴 저장이 끝나면 부른다
+    public func settled(_ then: @escaping () -> Void) { writing.async { self.main(then) } }
 
     /// 다른 기기의 내용이 들어온 날의 md를 합친 글로 맞춘다. 보낸 기기도 md를 적어 보내므로, 그 파일이 도착할 틈을 두고 가끔 부른다.
     /// 보낸 기기가 적은 글과 같으면 md가 아직 없어도 만들지 않는다. 같은 이름의 파일을 두 기기가 만들면 iCloud가 '2026-12-31 2.md'를 남긴다.
@@ -172,14 +175,13 @@ public final class Book {
         }
     }
 
-    /// 저장 폴더를 바꾼다. 새 폴더에 있던 기록과 먼저 합친 다음, 지금까지 본 장을 그곳에도 적는다.
+    /// 저장 폴더를 바꾼다. 새 폴더에 있던 기록과 먼저 합친 다음, 지금까지 본 장을 그곳에도 적는다. 이 기기 안에만 있던 기록은 아직 보지 않은 것까지 모두 옮긴다.
     public func move(to new: URL) {
         save(wait: true)
         root = new; old = [:]; stale = [:]
         reading.async { self.seen = [:] }
         let days = pages.values.filter { !$0.lines.isEmpty }.map(\.day)
-        guard let first = days.min(), let last = days.max() else { return }
-        unsaved = Set(days)
-        load(first...last) { self.save() }
+        if let first = days.min(), let last = days.max() { unsaved = Set(days); load(first...last) { self.save() } }
+        recover()
     }
 }
