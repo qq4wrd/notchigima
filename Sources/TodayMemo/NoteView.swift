@@ -93,7 +93,6 @@ final class NoteView: NSTextView {
             let p = Editing.para(at: i, in: s), whole = NSRange(location: p.start, length: min(p.end + 1, s.length) - p.start)
             t.setAttributes(Look.style(p.kind, p.indent), range: whole)
             if p.item { t.addAttributes(Look.hidden, range: NSRange(location: p.body - 2, length: 1)) }
-            if p.kind == .done, p.end > p.body { t.addAttributes(Look.struck, range: NSRange(location: p.body, length: p.end - p.body)) }
             i = p.end + 1
         }
         t.endEditing()

@@ -77,14 +77,12 @@ enum Look {
     }
     /// 줄 앞에 숨겨 둔 표시 글자
     static let hidden: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 1), .foregroundColor: NSColor.clear]
-    static let struck: [NSAttributedString.Key: Any] = [.strikethroughStyle: NSUnderlineStyle.single.rawValue, .strikethroughColor: dim]
 
     /// 한 줄을 모양까지 갖춰서
     static func row(_ r: Row) -> NSAttributedString {
         let out = NSMutableAttributedString(string: Script.prefix(r.kind, r.indent) + r.text, attributes: style(r.kind, r.indent))
         let body = out.length - (r.text as NSString).length
         if r.kind != .text { out.addAttributes(hidden, range: NSRange(location: body - 2, length: 1)) }
-        if r.kind == .done { out.addAttributes(struck, range: NSRange(location: body, length: out.length - body)) }
         return out
     }
 
