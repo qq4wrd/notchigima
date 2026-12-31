@@ -15,7 +15,7 @@
 
 **최소화 + 투명도 3단계**
 
-<img src="docs/images/opacity.png" width="800" alt="최소화한 메모의 투명도. ⌘1 흐리게, ⌘2 중간, ⌘3 진하게">
+<img src="docs/images/opacity.png" width="800" alt="다른 창 위에 띄운 메모의 투명도. ⌘1 흐리게, ⌘2 중간, ⌘3 진하게">
 
 ## 기능
 
